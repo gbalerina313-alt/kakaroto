@@ -54,9 +54,10 @@ router.post('/login', async (req, res) => {
     const { username, password } = req.body;
     console.log('Superadmin login attempt:', username);
     
+    // AMAN: Sudah pakai parameter ? untuk 'superadmin'
     const [rows] = await db.query(
-      'SELECT * FROM admins WHERE username = ? AND password = ? AND role = "superadmin"',
-      [username, password]
+      'SELECT * FROM admins WHERE username = ? AND password = ? AND role = ?',
+      [username, password, 'superadmin']
     );
     
     if (rows.length > 0) {
@@ -415,7 +416,9 @@ router.get('/stats', verifySuperAdmin, async (req, res) => {
     const [[{ totalGaleri }]] = await db.query('SELECT COUNT(*) as totalGaleri FROM galeri');
     const [[{ totalDokumen }]] = await db.query('SELECT COUNT(*) as totalDokumen FROM dokumen');
     const [[{ totalAspirasi }]] = await db.query('SELECT COUNT(*) as totalAspirasi FROM aspirasi');
-    const [[{ totalAdmin }]] = await db.query('SELECT COUNT(*) as totalAdmin FROM admins WHERE role = "admin"');
+    
+    // PERBAIKAN: Gunakan parameter ? untuk 'admin' agar tidak error Unknown column di Aiven
+    const [[{ totalAdmin }]] = await db.query('SELECT COUNT(*) as totalAdmin FROM admins WHERE role = ?', ['admin']);
     
     res.json({
       success: true,
