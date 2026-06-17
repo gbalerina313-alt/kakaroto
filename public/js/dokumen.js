@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     loadDokumen();
-});l
+});
 
 async function loadDokumen() {
     const data = await APIClient.get('/dokumen');
