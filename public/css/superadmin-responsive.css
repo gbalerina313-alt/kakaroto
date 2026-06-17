@@ -1,0 +1,62 @@
+/* =======================================================
+   RESPONSIVE DESIGN KHUSUS SUPERADMIN PANEL
+   ======================================================= */
+
+@media (max-width: 768px) {
+    .admin-container { height: 100vh; overflow: hidden; }
+    
+    .admin-wrapper {
+        flex-direction: column;
+        height: 100%;
+        padding-bottom: 60px; /* Ruang untuk menu bawah */
+    }
+
+    /* Sidebar Berubah Jadi Menu Bawah (Bottom Navigation) */
+    .admin-sidebar {
+        position: fixed; bottom: 0; left: 0; width: 100%; height: 65px;
+        background: var(--dark); display: flex; flex-direction: row;
+        justify-content: space-around; align-items: center; padding: 0;
+        z-index: 9999; box-shadow: 0 -2px 15px rgba(0,0,0,0.2);
+    }
+
+    .sidebar-header, .sidebar-footer { display: none; }
+
+    .admin-nav {
+        display: flex; flex-direction: row; width: 100%;
+        justify-content: space-around; padding: 0;
+    }
+
+    .nav-item {
+        flex-direction: column; padding: 8px 5px; color: rgba(255,255,255,0.7);
+        border: none !important; margin: 0; background: transparent !important;
+    }
+
+    .nav-item i { margin: 0 0 4px 0; font-size: 1.2rem; }
+    .nav-item span { font-size: 0.65rem; font-weight: normal; }
+    .nav-item.active { color: white; transform: translateY(-3px); }
+
+    /* Area Konten */
+    .admin-main {
+        width: 100%; height: calc(100vh - 65px);
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-header { flex-direction: column; text-align: center; padding: 1.5rem; }
+    .admin-header h1 { font-size: 1.3rem; margin-bottom: 0.5rem; }
+
+    /* Tabel yang Bisa Digeser (Swipe) */
+    .table-container {
+        width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.05);
+    }
+
+    .admin-table { min-width: 600px; }
+    .dashboard-stats { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    /* Pop up Modal Superadmin (Isi Form) */
+    .modal-content { max-width: 95%; padding: 1.2rem; }
+    .modal-buttons { flex-direction: column; }
+    .modal-buttons button { width: 100%; margin: 5px 0; }
+}

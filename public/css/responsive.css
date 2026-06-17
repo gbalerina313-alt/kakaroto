@@ -1,0 +1,75 @@
+/* =======================================================
+   RESPONSIVE DESIGN KHUSUS FRONTEND (FORUM ANAK)
+   ======================================================= */
+
+/* 1. TABLET & LAYAR MENENGAH (Max 992px) */
+@media (max-width: 992px) {
+    .hero { height: 50vh; min-height: 400px; }
+    .kegiatan-article { grid-template-columns: 1fr; }
+    .kegiatan-article-image { height: 250px; }
+    .footer-content { grid-template-columns: 1fr; gap: 2rem; }
+}
+
+/* 2. SMARTPHONE & IPHONE (Max 768px) */
+@media (max-width: 768px) {
+    /* Perbaikan Logo */
+    .logo { margin-left: 0 !important; gap: 8px !important; }
+    .logo-icon { width: auto !important; height: 40px !important; }
+    .logo-icon img { height: 100% !important; width: auto !important; }
+
+    /* Navbar & Menu */
+    .header { position: sticky; top: 0; z-index: 9999; }
+    .navbar .container { flex-wrap: wrap; padding: 0.8rem 1rem; }
+    .menu-toggle { display: flex; z-index: 10001; }
+
+    .nav-menu {
+        position: fixed; top: 65px; left: 0; width: 100%; height: calc(100vh - 65px);
+        background: white; flex-direction: column; justify-content: flex-start;
+        align-items: flex-start; padding: 1rem 0 5rem 0; margin: 0;
+        transform: translateX(-100%); transition: transform 0.3s ease-in-out;
+        z-index: 10000; overflow-y: auto !important; -webkit-overflow-scrolling: touch;
+
+        overflow-y:auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    .nav-menu.active { transform: translateX(0); box-shadow: inset 0 5px 10px rgba(0,0,0,0.05); }
+    .nav-menu li { width: 100%; }
+    .nav-link { display: block; padding: 1.2rem 2rem; font-size: 1.1rem; border-bottom: 1px solid var(--light-gray); width: 100%; }
+    .nav-link::after { display: none; } 
+    .nav-link:hover, .nav-link.active { background: var(--light); padding-left: 2.5rem; }
+
+    .search-container { width: 100%; padding: 1rem 2rem; flex-direction: column; }
+    .search-box, .search-btn { width: 100%; }
+
+    /* Kunci Layar Utama */
+    body.lock-scroll { overflow: hidden !important; position: fixed; width: 100%; height: 100%; }
+
+    /* Hero & Sections */
+    .hero { height: 40vh; min-height: 350px; }
+    .carousel-btn { width: 40px; height: 40px; font-size: 1.2rem; }
+    .section { padding: 2.5rem 0; }
+    
+    .roles-grid, .profile-grid, .contact-grid, .stats-section, .aspirasi-form-wrapper { grid-template-columns: 1fr; gap: 1.2rem; }
+    .kegiatan-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .illustration-emoji { display: none; } 
+}
+
+/* 3. SMARTPHONE LAYAR KECIL (Max 480px) */
+@media (max-width: 480px) {
+    .logo-text { font-size: 1.1rem; }
+    .logo-icon { font-size: 1.5rem; }
+    .hero { height: 35vh; min-height: 250px; }
+    .hero-content h1 { font-size: 1.8rem; }
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+    .gallery-item { height: 120px; }
+    .btn, .btn-read-more, .btn-primary { width: 100%; text-align: center; justify-content: center; }
+    .section-header h2 { font-size: 1.5rem; }
+    
+    /* Pop up Galeri */
+    .modal-content { max-width: 95%; padding: 1.2rem; }
+    .gallery-modal .modal-content { max-width: 100%; border-radius: 0; }
+    .modal-prev, .modal-next { padding: 0.5rem; font-size: 1rem; }
+}
