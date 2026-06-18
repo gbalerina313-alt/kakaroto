@@ -18,7 +18,11 @@ const verifyToken = (req, res, next) => {
     req.admin = decoded;
     next();
   } catch (err) {
-    res.status(403).json({ success: false, message: 'Token tidak valid' });
+    // Expired maupun invalid sama-sama return 401 agar frontend auto logout
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ success: false, message: 'Token telah kadaluwarsa' });
+    }
+    return res.status(401).json({ success: false, message: 'Token tidak valid' });
   }
 };
 
@@ -46,7 +50,7 @@ router.post('/login', async (req, res) => {
     const [rows] = await db.query('SELECT * FROM admins WHERE username = ? AND password = ?', [username, password]);
     if (rows.length > 0) {
       const user = rows[0];
-      const token = jwt.sign({ username: user.username, role: user.role, id: user.id }, JWT_SECRET, { expiresIn: '24h' });
+      const token = jwt.sign({ username: user.username, role: user.role, id: user.id }, JWT_SECRET, { expiresIn: '10h' });
       return res.json({ success: true, token, role: user.role, message: 'Login berhasil' });
     }
     res.status(401).json({ success: false, message: 'Username atau password salah' });

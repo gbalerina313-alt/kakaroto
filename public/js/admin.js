@@ -1,16 +1,80 @@
 // ===== DYNAMIC API BASE URL =====
-// Otomatis menyesuaikan dengan domain saat ini (localhost, production domain, dll)
 const API_BASE_URL = window.location.origin;
 
 let adminToken = localStorage.getItem('adminToken');
+let tokenExpiryTimer = null;
 
-if (adminToken) {
-    showAdminDashboard();
-} else {
-    showLoginForm();
+// ===== TOKEN UTILITIES =====
+function getTokenPayload(token) {
+    try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+    } catch (e) { return null; }
 }
 
-document.getElementById('loginForm').addEventListener('submit', handleLogin);
+function isTokenExpired(token) {
+    const payload = getTokenPayload(token);
+    if (!payload || !payload.exp) return true;
+    return Date.now() >= payload.exp * 1000;
+}
+
+function doAutoLogout(reason) {
+    if (tokenExpiryTimer) clearTimeout(tokenExpiryTimer);
+    if (window.adminRefreshInterval) clearInterval(window.adminRefreshInterval);
+    localStorage.removeItem('adminToken');
+    adminToken = null;
+    showLoginForm();
+    alert('⚠️ ' + (reason || 'Sesi telah berakhir. Silakan login kembali.'));
+}
+
+// Jadwalkan auto logout tepat saat token expired
+function scheduleAutoLogout(token) {
+    if (tokenExpiryTimer) clearTimeout(tokenExpiryTimer);
+    const payload = getTokenPayload(token);
+    if (!payload || !payload.exp) return;
+
+    const msUntilExpiry = (payload.exp * 1000) - Date.now();
+    if (msUntilExpiry <= 0) {
+        doAutoLogout('Sesi telah berakhir. Silakan login kembali.');
+        return;
+    }
+
+    const menit = Math.round(msUntilExpiry / 1000 / 60);
+    console.log(`⏱️ Token akan expired dalam ${menit} menit`);
+
+    tokenExpiryTimer = setTimeout(() => {
+        doAutoLogout('Sesi kamu telah berakhir. Silakan login kembali.');
+    }, msUntilExpiry);
+}
+
+// Intercept fetch — auto logout kalau server return 401
+const _originalFetch = window.fetch.bind(window);
+window.fetch = async function(...args) {
+    const response = await _originalFetch(...args);
+    if (response.status === 401 && adminToken) {
+        doAutoLogout('Sesi tidak valid atau telah berakhir. Silakan login kembali.');
+    }
+    return response;
+};
+
+// ✅ Tunggu DOM siap dulu sebelum cek token & attach event
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('loginForm').addEventListener('submit', handleLogin);
+
+    if (adminToken) {
+        if (isTokenExpired(adminToken)) {
+            localStorage.removeItem('adminToken');
+            adminToken = null;
+            showLoginForm();
+            alert('⚠️ Sesi sebelumnya telah berakhir. Silakan login kembali.');
+        } else {
+            scheduleAutoLogout(adminToken);
+            showAdminDashboard();
+        }
+    } else {
+        showLoginForm();
+    }
+});
 
 async function handleLogin(e) {
     e.preventDefault();
@@ -35,6 +99,7 @@ async function handleLogin(e) {
             
             adminToken = data.token;
             localStorage.setItem('adminToken', adminToken);
+            scheduleAutoLogout(adminToken); // ✅ auto logout saat token expired
             document.getElementById('loginUsername').value = '';
             document.getElementById('loginPassword').value = '';
             showAdminDashboard();
@@ -92,6 +157,7 @@ function setupAdminNav() {
     });
     
     document.getElementById('logoutBtn').addEventListener('click', () => {
+        if (tokenExpiryTimer) clearTimeout(tokenExpiryTimer);
         if (window.adminRefreshInterval) clearInterval(window.adminRefreshInterval);
         localStorage.removeItem('adminToken');
         adminToken = null;

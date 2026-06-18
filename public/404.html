@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - Halaman Tidak Ditemukan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            color: white;
+            max-width: 500px;
+        }
+
+        .emoji {
+            font-size: 100px;
+            margin-bottom: 20px;
+            
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .code {
+            font-size: 120px;
+            font-weight: 800;
+            line-height: 1;
+            opacity: 0.2;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        p {
+            font-size: 16px;
+            opacity: 0.85;
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+
+        .url-info {
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-size: 14px;
+            margin-bottom: 32px;
+            word-break: break-all;
+        }
+
+        .url-info span {
+            opacity: 0.7;
+            display: block;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 14px 36px;
+            border-radius: 50px;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+
+        .btn-home {
+            background: white;
+            color: #764ba2;
+        }
+
+        .btn-back {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.5) !important;
+        }
+
+        .btn-back:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="wrapper">
+            <div class="emoji">404</div>
+            <h1>Halaman Tidak Ditemukan</h1>
+            <p>Halaman yang kamu cari tidak ada atau mungkin sudah dipindahkan. Cek kembali URL yang kamu ketik ya!</p>
+            <div class="url-info">
+                <span>URL yang dicari:</span>
+                <strong id="urlText"></strong>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-back" onclick="history.back()">← Halaman Sebelumnya</button>
+                <a href="/" class="btn btn-home">Kembali ke Home</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.getElementById('urlText').textContent = window.location.href;
+    </script>
+</body>
+</html>

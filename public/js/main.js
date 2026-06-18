@@ -1,23 +1,35 @@
 /**
  * FUNGSI GLOBAL
- * Diletakkan di luar agar bisa dipanggil dari mana saja
  */
 
 // 1. Fungsi utama untuk berpindah section
 function showSection(menuName) {
+    if (!menuName) {
+        console.warn('showSection: menuName tidak valid');
+        menuName = 'home';
+    }
+    
     const sections = document.querySelectorAll('.section');
+    if (sections.length === 0) {
+        console.warn('showSection: Tidak ada .section ditemukan di DOM');
+        return;
+    }
+    
     sections.forEach(section => section.classList.remove('active'));
     
     const activeSection = document.getElementById(menuName);
     if (activeSection) {
         activeSection.classList.add('active');
-        // Scroll ke atas setiap kali pindah menu
-        window.scrollTo(0, 0); 
+        window.scrollTo(0, 0);
+        console.log('✅ Menampilkan section:', menuName);
+    } else {
+        console.warn('⚠️ Section tidak ditemukan:', menuName, '- menampilkan home');
+        const homeSection = document.getElementById('home');
+        if (homeSection) homeSection.classList.add('active');
     }
 
-    // Update class 'active' pada link navigasi (navbar)
-    const navLinks = document.querySelectorAll('[data-menu]');
-    navLinks.forEach(link => {
+    // Update active class di navbar
+    document.querySelectorAll('[data-menu]').forEach(link => {
         if (link.getAttribute('data-menu') === menuName) {
             link.classList.add('active');
         } else {
@@ -26,96 +38,91 @@ function showSection(menuName) {
     });
 }
 
-// 2. Fungsi navigasi dari tombol/card dengan proteksi protokol file
+// 2. Fungsi navigasi dari tombol/card dengan path-based URL
 function goToMenu(menuName) {
-    // Deteksi jika dibuka dari file lokal (file://)
-    const isLocalFile = window.location.protocol === 'file:';
-    
-    // Jika lewat server, URL berubah jadi ?page=... 
-    // Jika lewat file, URL tetap null agar tidak "Index of /"
-    const newUrl = isLocalFile ? null : `?page=${menuName}`;
-    
-    // Simpan ke history browser
-    history.pushState({ menu: menuName }, "", newUrl);
-    
-    // Tampilkan halamannya
+    history.pushState({ menu: menuName }, '', `/${menuName}`);
     showSection(menuName);
-    
-    // Pastikan menu mobile tertutup
     const navMenu = document.getElementById('navMenu');
     if (navMenu) navMenu.classList.remove('active');
 }
 
+// 3. Parse menu dari URL path
+function getCurrentMenuFromUrl() {
+    const path = window.location.pathname;
+    const validPages = ['home', 'tentang', 'kegiatan', 'galeri', 'dokumen', 'aspirasi', 'kegiatan-detail'];
+    if (path === '/' || path === '') return 'home';
+    const menu = path.substring(1);
+    return validPages.includes(menu) ? menu : 'home';
+}
+
+// 4. Popstate di LUAR DOMContentLoaded — hanya satu, tidak duplikat
+window.addEventListener('popstate', function(event) {
+    const menu = event.state ? event.state.menu : getCurrentMenuFromUrl();
+    console.log('🔙 Back/Forward clicked, showing:', menu);
+    showSection(menu);
+    const navMenu = document.getElementById('navMenu');
+    if (navMenu) navMenu.classList.remove('active');
+});
 
 /**
  * EVENT LISTENERS
  */
 document.addEventListener('DOMContentLoaded', function() {
-    
-    // 1. Inisialisasi State Awal
-    // Mencegah klik BACK pertama kali langsung keluar ke Google
-    if (!history.state) {
-        history.replaceState({ menu: 'home' }, "Home", "");
-    }
+    console.log('✅ DOM Content Loaded');
+
+    const currentMenu = getCurrentMenuFromUrl();
+    console.log('📍 Current menu dari URL:', currentMenu);
+
+    // Selalu sync state dengan URL saat ini
+    history.replaceState({ menu: currentMenu }, '', window.location.pathname);
 
     const navMenu = document.getElementById('navMenu');
     const menuToggle = document.getElementById('menuToggle');
-    const navLinks = document.querySelectorAll('[data-menu]');
 
-    // 2. Logika Toggle Menu Mobile - DITANGANI oleh header-fix.js
-    // Jadi kita hanya perlu tutup menu saat navigasi dijalankan
-
-    // 3. Logika Klik Link Navigasi (Navbar)
-    navLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault(); 
-            
-            const menuName = this.getAttribute('data-menu');
-            const isLocalFile = window.location.protocol === 'file:';
-            const newUrl = isLocalFile ? null : `?page=${menuName}`;
-            
-            // Simpan history & ganti section
-            history.pushState({ menu: menuName }, "", newUrl);
-            showSection(menuName);
-            
-            if (navMenu) navMenu.classList.remove('active');
-        });
-    });
-
-    // 4. Deteksi Halaman Awal (Default View)
-    // Jika ada parameter ?page= di URL, buka itu. Jika tidak, buka home.
-    const urlParams = new URLSearchParams(window.location.search);
-    const pageParam = urlParams.get('page');
-    if (pageParam) {
-        showSection(pageParam);
-    } else {
-        showSection('home');
+    // Tampilkan section sesuai URL
+    const sections = document.querySelectorAll('.section');
+    console.log('🔍 Ditemukan', sections.length, 'sections di DOM');
+    if (sections.length === 0) {
+        console.error('❌ ERROR: Tidak ada sections di DOM!');
+        return;
     }
+    showSection(currentMenu);
 
-    // 5. Fitur Smooth Scroll
-    document.querySelectorAll('a[href*="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            const href = this.getAttribute('href');
-            if (href.startsWith('#') && href.length > 1) {
-                e.preventDefault();
-                const target = document.querySelector(href);
-                if (target) {
-                    target.scrollIntoView({ behavior: 'smooth' });
-                }
-            }
-        });
+    // Navigasi via semua elemen [data-menu] (navbar + card + tombol)
+    // Gunakan event delegation di document agar tidak perlu re-attach saat konten berubah
+    document.addEventListener('click', function(e) {
+        const target = e.target.closest('[data-menu]');
+        
+        // Abaikan jika bukan elemen data-menu
+        if (!target) return;
+
+        // Abaikan jika ini adalah stat-item (klik statistik, bukan navigasi link)
+        if (target.classList.contains('stat-item')) return;
+
+        e.preventDefault();
+        e.stopPropagation(); // Cegah event bubble ke handler lain
+
+        const menuName = target.getAttribute('data-menu');
+        if (!menuName) return;
+
+        console.log('🔗 data-menu clicked:', menuName);
+
+        // Cegah pushState duplikat jika sudah di halaman yang sama
+        if (window.location.pathname === `/${menuName}`) {
+            showSection(menuName);
+            return;
+        }
+
+        history.pushState({ menu: menuName }, '', `/${menuName}`);
+        showSection(menuName);
+
+        if (navMenu) navMenu.classList.remove('active');
     });
-});
 
-
-/**
- * HANDLE TOMBOL BACK/FORWARD BROWSER
- */
-window.addEventListener('popstate', function(event) {
-    if (event.state && event.state.menu) {
-        // Tampilkan section tanpa membuat history pushState baru
-        showSection(event.state.menu);
-    } else {
-        showSection('home');
+    // Mobile menu toggle
+    if (menuToggle && navMenu) {
+        menuToggle.addEventListener('click', function() {
+            navMenu.classList.toggle('active');
+        });
     }
 });
