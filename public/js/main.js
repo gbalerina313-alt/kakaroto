@@ -110,19 +110,44 @@ document.addEventListener('DOMContentLoaded', function() {
         // Cegah pushState duplikat jika sudah di halaman yang sama
         if (window.location.pathname === `/${menuName}`) {
             showSection(menuName);
+            if (navMenu) {
+                navMenu.classList.remove('active');
+                if (menuToggle) menuToggle.classList.remove('active');
+                document.body.classList.remove('menu-open');
+            }
             return;
         }
 
         history.pushState({ menu: menuName }, '', `/${menuName}`);
         showSection(menuName);
 
-        if (navMenu) navMenu.classList.remove('active');
+        if (navMenu) {
+            navMenu.classList.remove('active');
+            if (menuToggle) menuToggle.classList.remove('active');
+            document.body.classList.remove('menu-open');
+        }
     });
 
-    // Mobile menu toggle
+    // Mobile menu toggle — capture:true agar tidak diblokir stopPropagation lain
     if (menuToggle && navMenu) {
-        menuToggle.addEventListener('click', function() {
-            navMenu.classList.toggle('active');
-        });
+        menuToggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isActive = navMenu.classList.toggle('active');
+            menuToggle.classList.toggle('active', isActive);
+            // menu-open: kunci scroll + trigger header slide-up via CSS
+            document.body.classList.toggle('menu-open', isActive);
+        }, true);
     }
+
+    // Klik di luar menu → tutup semua
+    document.addEventListener('click', function(e) {
+        if (!navMenu || !menuToggle) return;
+        if (!navMenu.contains(e.target) && !menuToggle.contains(e.target)) {
+            if (navMenu.classList.contains('active')) {
+                navMenu.classList.remove('active');
+                menuToggle.classList.remove('active');
+                document.body.classList.remove('menu-open');
+            }
+        }
+    });
 });
