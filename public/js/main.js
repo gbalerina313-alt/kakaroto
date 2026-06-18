@@ -62,12 +62,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const menuToggle = document.getElementById('menuToggle');
     const navLinks = document.querySelectorAll('[data-menu]');
 
-    // 2. Logika Toggle Menu Mobile
-    if (menuToggle && navMenu) {
-        menuToggle.addEventListener('click', function() {
-            navMenu.classList.toggle('active');
-        });
-    }
+    // 2. Logika Toggle Menu Mobile - DITANGANI oleh header-fix.js
+    // Jadi kita hanya perlu tutup menu saat navigasi dijalankan
 
     // 3. Logika Klik Link Navigasi (Navbar)
     navLinks.forEach(link => {

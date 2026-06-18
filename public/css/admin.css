@@ -343,7 +343,8 @@ html, body {
 .admin-table {
     width: 100%;
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: auto;
+    min-width: 100%;
 }
 
 .admin-table thead {
@@ -359,6 +360,8 @@ html, body {
     font-size: 0.95rem;
     text-transform: uppercase;
     vertical-align: middle;
+    white-space: nowrap;
+    min-width: 120px;
 }
 
 .admin-table td {
@@ -368,16 +371,15 @@ html, body {
     vertical-align: middle !important;
 }
 
-/* Kolom selain AKSI: potong teks */
+/* Kolom selain AKSI: set minimum width */
 #kegiatanTable td:not(:last-child),
 #galeriTable td:not(:last-child),
 #dokumenTable td:not(:last-child),
 #aspirasiTable td:not(:last-child),
 .admin-table td:not(:last-child) {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 200px !important;
+    white-space: nowrap;
+    min-width: 120px;
+    padding: 1rem;
 }
 
 /* Kolom AKSI */
