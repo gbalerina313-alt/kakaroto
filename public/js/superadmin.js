@@ -146,14 +146,7 @@ function showAdminDashboard() {
     document.getElementById('loginSection').style.display = 'none';
     document.getElementById('adminSection').style.display = 'flex';
     document.getElementById('userName').textContent = currentUser?.username || 'Super Admin';
-    setupNavigation();
-    loadDashboard();
-    loadKegiatan();
-    loadGaleri();
-    loadDokumen();
-    loadAspirasi();
-    loadAdmins();
-    loadActivities();
+    setupNavigation(); // ini sudah memanggil handleHashNavigation() yang me-load data menu aktif
     
     // ========== AUTO REFRESH DATA SUPERADMIN (setiap 15 detik) ==========
     if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
@@ -180,17 +173,64 @@ function showAdminDashboard() {
     }, 15000);
 }
 
+// Daftar menu yang valid, supaya hash sembarangan tidak menampilkan halaman kosong
+const VALID_MENUS = ['dashboard', 'kegiatan', 'galeri', 'dokumen', 'aspirasi', 'users', 'activity'];
+const DEFAULT_MENU = 'dashboard';
+
+// Menampilkan satu menu berdasarkan namanya, tanpa mengubah hash (dipanggil oleh hashchange / klik)
+function activateMenu(menu) {
+    if (!VALID_MENUS.includes(menu)) menu = DEFAULT_MENU;
+
+    const page = document.getElementById(menu);
+    if (!page) return; // halaman tidak ada di DOM (mis. menu superadmin-only pada halaman admin)
+
+    document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+    page.classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    const navLink = document.querySelector(`.nav-item[data-menu="${menu}"]`);
+    if (navLink) navLink.classList.add('active');
+
+    // Statistik dashboard selalu di-refresh apapun menu yang dibuka (dipakai juga oleh header/stat card lain)
+    loadDashboard();
+
+    // Muat data spesifik menu yang baru ditampilkan supaya selalu fresh
+    if (menu === 'kegiatan') loadKegiatan();
+    else if (menu === 'galeri') loadGaleri();
+    else if (menu === 'dokumen') loadDokumen();
+    else if (menu === 'aspirasi') loadAspirasi();
+    else if (menu === 'users') loadAdmins();
+    else if (menu === 'activity') loadActivities();
+}
+
+// Membaca hash saat ini (#galeri -> "galeri") dan menampilkan menu yang sesuai
+function handleHashNavigation() {
+    const menu = window.location.hash.replace('#', '') || DEFAULT_MENU;
+    activateMenu(menu);
+}
+
 function setupNavigation() {
     document.querySelectorAll('[data-menu]').forEach(link => {
         link.addEventListener('click', (e) => {
             e.preventDefault();
             const menu = link.getAttribute('data-menu');
-            document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
-            document.getElementById(menu).classList.add('active');
-            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-            link.classList.add('active');
+            // Mengubah hash akan otomatis memicu event 'hashchange' di bawah,
+            // jadi tidak perlu panggil activateMenu() dua kali di sini.
+            if (window.location.hash !== `#${menu}`) {
+                window.location.hash = menu;
+            } else {
+                activateMenu(menu);
+            }
         });
     });
+
+    // Setiap kali hash berubah (klik menu, tombol back/forward browser, dsb)
+    window.addEventListener('hashchange', handleHashNavigation);
+
+    // Tampilkan menu sesuai hash yang ada di URL saat dashboard pertama kali dibuka
+    // (misalnya user refresh halaman saat berada di /superadmin#galeri)
+    handleHashNavigation();
+
     document.getElementById('logoutBtn').addEventListener('click', () => {
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);

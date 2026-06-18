@@ -15,6 +15,11 @@ const verifyToken = (req, res, next) => {
   if (!token) return res.status(401).json({ success: false, message: 'Token tidak ditemukan' });
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    // PERBAIKAN: pastikan hanya role 'admin' yang boleh memakai endpoint admin ini.
+    // Tanpa ini, token superadmin yang valid juga akan lolos di sini.
+    if (decoded.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Akses ditolak. Khusus Admin.' });
+    }
     req.admin = decoded;
     next();
   } catch (err) {
@@ -47,7 +52,12 @@ const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
-    const [rows] = await db.query('SELECT * FROM admins WHERE username = ? AND password = ?', [username, password]);
+    // PERBAIKAN: tambahkan filter role = 'admin' supaya akun superadmin
+    // tidak bisa login lewat endpoint ini.
+    const [rows] = await db.query(
+      'SELECT * FROM admins WHERE username = ? AND password = ? AND role = ?',
+      [username, password, 'admin']
+    );
     if (rows.length > 0) {
       const user = rows[0];
       const token = jwt.sign({ username: user.username, role: user.role, id: user.id }, JWT_SECRET, { expiresIn: '10h' });
