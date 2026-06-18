@@ -1,3 +1,7 @@
+// ===== DYNAMIC API BASE URL =====
+// Otomatis menyesuaikan dengan domain saat ini (localhost, production domain, dll)
+const API_BASE_URL = window.location.origin;
+
 let adminToken = localStorage.getItem('adminToken');
 
 if (adminToken) {
@@ -15,7 +19,7 @@ async function handleLogin(e) {
     const password = document.getElementById('loginPassword').value;
     
     try {
-        const response = await fetch('http://localhost:3000/admin-api/login', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username, password })
@@ -110,7 +114,7 @@ function showAdminPage(pageName) {
 
 async function loadDashboard() {
     try {
-        const response = await fetch('http://localhost:3000/api/home');
+        const response = await fetch(`${API_BASE_URL}/api/home`);
         const data = await response.json();
         
         if (data.success) {
@@ -126,7 +130,7 @@ async function loadDashboard() {
 
 async function loadTotalAspirasi() {
     try {
-        const response = await fetch('http://localhost:3000/admin-api/aspirasi', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/aspirasi`, {
             headers: { 'Authorization': `Bearer ${adminToken}` }
         });
         const data = await response.json();
@@ -142,7 +146,7 @@ async function loadTotalAspirasi() {
 // ===== KEGIATAN =====
 async function loadKegiatan() {
     try {
-        const response = await fetch('http://localhost:3000/admin-api/kegiatan', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/kegiatan`, {
             headers: { 'Authorization': `Bearer ${adminToken}` }
         });
         const data = await response.json();
@@ -273,7 +277,7 @@ async function submitKegiatan(e) {
     if(files.length === 0) { alert('Pilih minimal 1 gambar!'); return; }
     for(let f of files) formData.append('gambar', f);
     try {
-        const response = await fetch('http://localhost:3000/admin-api/kegiatan', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/kegiatan`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${adminToken}` },
             body: formData
@@ -291,7 +295,7 @@ async function submitKegiatan(e) {
 }
 
 async function editKegiatan(id) {
-    const res = await fetch('http://localhost:3000/admin-api/kegiatan', { headers: { 'Authorization': `Bearer ${adminToken}` } });
+    const res = await fetch(`${API_BASE_URL}/admin-api/kegiatan`, { headers: { 'Authorization': `Bearer ${adminToken}` } });
     const data = await res.json();
     const k = data.data.find(x => x.id === id);
     if (!k) { alert('Kegiatan tidak ditemukan'); return; }
@@ -345,7 +349,7 @@ async function editKegiatan(id) {
         formData.append('type', 'kegiatan');
         const files = document.getElementById('ekGambar').files;
         for(let f of files) formData.append('gambar', f);
-        const updateRes = await fetch(`http://localhost:3000/admin-api/kegiatan/${id}`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
+        const updateRes = await fetch(`${API_BASE_URL}/admin-api/kegiatan/${id}`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
         const updateData = await updateRes.json();
         if(updateData.success) { alert('✅ Kegiatan diupdate'); closeModal(); loadKegiatan(); }
         else { alert('❌ Gagal: ' + updateData.message); }
@@ -365,7 +369,7 @@ async function editKegiatan(id) {
 
 async function deleteKegiatan(id) {
     if(confirm('Yakin ingin menghapus kegiatan ini?')) {
-        await fetch(`http://localhost:3000/admin-api/kegiatan/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        await fetch(`${API_BASE_URL}/admin-api/kegiatan/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         loadKegiatan(); loadDashboard();
     }
 }
@@ -373,7 +377,7 @@ async function deleteKegiatan(id) {
 // ===== GALERI =====
 async function loadGaleri() {
     try {
-        const response = await fetch('http://localhost:3000/admin-api/galeri', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/galeri`, {
             headers: { 'Authorization': `Bearer ${adminToken}` }
         });
         const data = await response.json();
@@ -469,7 +473,7 @@ async function submitGaleri(e) {
     if(files.length === 0) { alert('Pilih minimal 1 foto!'); return; }
     for(let f of files) formData.append('foto', f);
     try {
-        const response = await fetch('http://localhost:3000/admin-api/galeri', { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
+        const response = await fetch(`${API_BASE_URL}/admin-api/galeri`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
         const data = await response.json();
         if(data.success) { alert('✅ Galeri berhasil ditambahkan'); closeModal(); loadGaleri(); loadDashboard(); }
         else { alert('❌ Error: ' + data.message); }
@@ -478,7 +482,7 @@ async function submitGaleri(e) {
 
 async function deleteGaleri(id) {
     if(confirm('Yakin ingin menghapus galeri ini?')) {
-        await fetch(`http://localhost:3000/admin-api/galeri/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        await fetch(`${API_BASE_URL}/admin-api/galeri/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         loadGaleri(); loadDashboard();
     }
 }
@@ -486,7 +490,7 @@ async function deleteGaleri(id) {
 // ===== DOKUMEN =====
 async function loadDokumen() {
     try {
-        const response = await fetch('http://localhost:3000/admin-api/dokumen', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/dokumen`, {
             headers: { 'Authorization': `Bearer ${adminToken}` }
         });
         const data = await response.json();
@@ -568,7 +572,7 @@ async function submitDokumen(e) {
     if(files.length === 0) { alert('Pilih minimal 1 file!'); return; }
     for(let f of files) formData.append('file', f);
     try {
-        const response = await fetch('http://localhost:3000/admin-api/dokumen', { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
+        const response = await fetch(`${API_BASE_URL}/admin-api/dokumen`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
         const data = await response.json();
         if(data.success) { alert('✅ Dokumen berhasil ditambahkan'); closeModal(); loadDokumen(); loadDashboard(); }
         else { alert('❌ Error: ' + data.message); }
@@ -577,7 +581,7 @@ async function submitDokumen(e) {
 
 async function deleteDokumen(id) {
     if(confirm('Yakin ingin menghapus dokumen ini?')) {
-        await fetch(`http://localhost:3000/admin-api/dokumen/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        await fetch(`${API_BASE_URL}/admin-api/dokumen/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         loadDokumen(); loadDashboard();
     }
 }
@@ -585,7 +589,7 @@ async function deleteDokumen(id) {
 // ===== ASPIRASI =====
 async function loadAspirasi() {
     try {
-        const response = await fetch('http://localhost:3000/admin-api/aspirasi', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/aspirasi`, {
             headers: { 'Authorization': `Bearer ${adminToken}` }
         });
         const data = await response.json();
@@ -669,7 +673,7 @@ async function loadAspirasi() {
 
 async function viewAspirasi(id) {
     try {
-        const response = await fetch('http://localhost:3000/admin-api/aspirasi', {
+        const response = await fetch(`${API_BASE_URL}/admin-api/aspirasi`, {
             headers: { 'Authorization': `Bearer ${adminToken}` }
         });
         const data = await response.json();
@@ -718,14 +722,14 @@ async function viewAspirasi(id) {
 }
 
 async function markAsRead(id) {
-    await fetch(`http://localhost:3000/admin-api/aspirasi/${id}/baca`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` } });
+    await fetch(`${API_BASE_URL}/admin-api/aspirasi/${id}/baca`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` } });
     loadAspirasi();
     loadDashboard();
 }
 
 async function deleteAspirasi(id) {
     if(confirm('Yakin ingin menghapus aspirasi ini?')) {
-        await fetch(`http://localhost:3000/admin-api/aspirasi/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        await fetch(`${API_BASE_URL}/admin-api/aspirasi/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         loadAspirasi();
         loadDashboard();
     }

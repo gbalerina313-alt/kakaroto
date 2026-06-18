@@ -1,5 +1,7 @@
 // ========== KONFIGURASI ==========
-const API_BASE = 'http://localhost:3000';
+// ===== DYNAMIC API BASE URL =====
+// Otomatis menyesuaikan dengan domain saat ini
+const API_BASE = window.location.origin;
 let adminToken = localStorage.getItem('adminToken');
 let currentUser = null;
 

@@ -1,5 +1,7 @@
-const API_URL = 'http://localhost:3000/api';
-const ADMIN_API_URL = 'http://localhost:3000/admin-api';
+// ===== DYNAMIC API BASE URL =====
+// Otomatis menyesuaikan dengan domain saat ini
+const API_URL = `${window.location.origin}/api`;
+const ADMIN_API_URL = `${window.location.origin}/admin-api`;
 
 class APIClient {
     static async get(endpoint) {
