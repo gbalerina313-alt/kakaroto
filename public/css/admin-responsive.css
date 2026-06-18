@@ -2,6 +2,16 @@
    RESPONSIVE DESIGN KHUSUS ADMIN PANEL
    ======================================================= */
 
+/* Sembunyikan tombol logout mobile di desktop */
+.nav-item-logout {
+    display: none !important;
+}
+
+/* Sembunyikan bottom nav saat halaman login */
+.login-active .admin-sidebar {
+    display: none !important;
+}
+
 /* MOBILE & TABLET - Menu ke Bawah */
 @media (max-width: 1024px) {
     .admin-container { 
@@ -96,6 +106,16 @@
         font-size: 0.65rem !important; 
         font-weight: normal !important;
         flex: none !important;
+    }
+
+    /* Tombol Logout di Bottom Nav */
+    .nav-item-logout {
+        display: flex !important;
+        color: #ff6b6b !important;
+    }
+
+    .nav-item-logout:hover {
+        color: #ff4444 !important;
     }
 
     /* Area Konten */

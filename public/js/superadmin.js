@@ -140,11 +140,13 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 function showLoginForm() {
     document.getElementById('loginSection').style.display = 'flex';
     document.getElementById('adminSection').style.display = 'none';
+    document.querySelector('.admin-container').classList.add('login-active');
 }
 
 function showAdminDashboard() {
     document.getElementById('loginSection').style.display = 'none';
     document.getElementById('adminSection').style.display = 'flex';
+    document.querySelector('.admin-container').classList.remove('login-active');
     document.getElementById('userName').textContent = currentUser?.username || 'Super Admin';
     setupNavigation(); // ini sudah memanggil handleHashNavigation() yang me-load data menu aktif
     
@@ -232,6 +234,13 @@ function setupNavigation() {
     handleHashNavigation();
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
+        if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
+        if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
+        localStorage.removeItem('adminToken');
+        showLoginForm();
+    });
+
+    document.getElementById('logoutBtnMobile').addEventListener('click', () => {
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
         localStorage.removeItem('adminToken');
