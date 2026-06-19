@@ -2,7 +2,8 @@
 // ===== DYNAMIC API BASE URL =====
 // Otomatis menyesuaikan dengan domain saat ini
 const API_BASE = window.location.origin;
-let adminToken = localStorage.getItem('adminToken');
+// FIX: Gunakan key 'superadminToken' agar tidak bentrok dengan admin biasa
+let adminToken = localStorage.getItem('superadminToken');
 let currentUser = null;
 
 // ========== FUNGSI BANTU ==========
@@ -69,7 +70,8 @@ function handleSessionExpired() {
     if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
     if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
 
-    localStorage.removeItem('adminToken');
+    // FIX: Gunakan key 'superadminToken'
+    localStorage.removeItem('superadminToken');
     adminToken = null;
     currentUser = null;
 
@@ -96,7 +98,9 @@ async function apiFetch(url, options = {}) {
 
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
-        localStorage.removeItem('adminToken');
+        
+        // FIX: Gunakan key 'superadminToken'
+        localStorage.removeItem('superadminToken');
         adminToken = null;
         currentUser = null;
 
@@ -125,7 +129,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         if (data.success && data.role === 'superadmin') {
             adminToken = data.token;
             currentUser = decodeToken(adminToken);
-            localStorage.setItem('adminToken', adminToken);
+            
+            // FIX: Gunakan key 'superadminToken'
+            localStorage.setItem('superadminToken', adminToken);
+            
             scheduleAutoLogout(adminToken);
             showToast('Login berhasil!');
             showAdminDashboard();
@@ -236,14 +243,16 @@ function setupNavigation() {
     document.getElementById('logoutBtn').addEventListener('click', () => {
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
-        localStorage.removeItem('adminToken');
+        // FIX: Gunakan key 'superadminToken'
+        localStorage.removeItem('superadminToken');
         showLoginForm();
     });
 
     document.getElementById('logoutBtnMobile').addEventListener('click', () => {
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
-        localStorage.removeItem('adminToken');
+        // FIX: Gunakan key 'superadminToken'
+        localStorage.removeItem('superadminToken');
         showLoginForm();
     });
 }
@@ -823,7 +832,8 @@ if (adminToken) {
         // Cek dulu apakah token sudah kadaluwarsa sebelum menampilkan dashboard
         const now = Math.floor(Date.now() / 1000); // detik, sama satuan dengan klaim "exp" JWT
         if (user.exp && user.exp <= now) {
-            localStorage.removeItem('adminToken');
+            // FIX: Gunakan key 'superadminToken'
+            localStorage.removeItem('superadminToken');
             adminToken = null;
             showLoginForm();
         } else {
@@ -831,7 +841,8 @@ if (adminToken) {
             showAdminDashboard();
         }
     } else {
-        localStorage.removeItem('adminToken');
+        // FIX: Gunakan key 'superadminToken'
+        localStorage.removeItem('superadminToken');
         showLoginForm();
     }
 } else { showLoginForm(); }

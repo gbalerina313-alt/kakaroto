@@ -675,3 +675,34 @@ html, body {
 .notif-badge.show {
     display: inline-block;
 }
+
+/* ========== TOAST NOTIFICATION (GLOBAL ALERT) ========== */
+.toast-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #10b981; /* Hijau (Success) */
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    z-index: 9999;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+}
+
+.toast-notification.error {
+    background: #ef4444; /* Merah (Error) */
+}
+
+.toast-notification.warning {
+    background: #f59e0b; /* Kuning (Warning) */
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}

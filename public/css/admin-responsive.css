@@ -197,6 +197,15 @@
     .page-header button {
         width: 100% !important;
     }
+
+    /* Toast Notification untuk Mobile (Mencegah tertutup Bottom Nav) */
+    .toast-notification {
+        bottom: 85px !important;
+        right: 15px !important;
+        left: 15px !important;
+        justify-content: center !important;
+        text-align: center !important;
+    }
 }
 
 @media (max-width: 480px) {

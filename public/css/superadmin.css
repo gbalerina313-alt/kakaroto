@@ -36,42 +36,6 @@
 .nav-item[data-menu="users"] i { color: #f59e0b; }
 .nav-item[data-menu="activity"] i { color: #8b5cf6; }
 
-/* Toast notification */
-.toast-notification {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: #10b981;
-    color: white;
-    padding: 12px 20px;
-    border-radius: 8px;
-    z-index: 9999;
-    animation: slideIn 0.3s ease;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
-.toast-notification.error {
-    background: #ef4444;
-}
-
-.toast-notification.warning {
-    background: #f59e0b;
-}
-
-@keyframes slideIn {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
-
-@media (max-width: 768px) {
-    .toast-notification {
-        bottom: 80px;
-        right: 10px;
-        left: 10px;
-        text-align: center;
-    }
-}
-
 /* Perbaikan khusus untuk tabel Riwayat Aktivitas agar teks tidak terpotong */
 #activityTable td {
     white-space: normal !important;
