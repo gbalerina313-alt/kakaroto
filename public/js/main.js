@@ -55,13 +55,36 @@ function getCurrentMenuFromUrl() {
     return validPages.includes(menu) ? menu : 'home';
 }
 
-// 4. Popstate di LUAR DOMContentLoaded — hanya satu, tidak duplikat
+// 4. Popstate di LUAR DOMContentLoaded — Mengatur aksi tombol Back/Forward Browser
 window.addEventListener('popstate', function(event) {
     const menu = event.state ? event.state.menu : getCurrentMenuFromUrl();
     console.log('🔙 Back/Forward clicked, showing:', menu);
     showSection(menu);
+    
+    // ==== PERBAIKAN BUG MOBILE MENU STUCK ====
+    // Saat user memencet Back/Kembali, kita wajib memastikan menu mobile ditutup 
+    // dan scroll layar dibuka kembali agar tidak freeze.
     const navMenu = document.getElementById('navMenu');
+    const menuToggle = document.getElementById('menuToggle');
     if (navMenu) navMenu.classList.remove('active');
+    if (menuToggle) menuToggle.classList.remove('active');
+    document.body.classList.remove('menu-open');
+
+    // ==== Handle Back Button dengan URL Berisi Judul (Slug) ====
+    if (menu === 'kegiatan') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const viewSlug = urlParams.get('view'); 
+        if (viewSlug) {
+            // Ambil ID dari bagian paling belakang string (setelah tanda strip terakhir)
+            const id = viewSlug.split('-').pop();
+            if (typeof loadKegiatanDetail === 'function') loadKegiatanDetail(id);
+        } else {
+            // Jika tidak ada parameter tapi sedang di mode detail, kembali ke daftar
+            if (typeof loadKegiatan === 'function' && window.isViewingDetail) {
+                loadKegiatan(window.currentPage || 1);
+            }
+        }
+    }
 });
 
 /**
@@ -81,7 +104,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Tampilkan section sesuai URL
     const sections = document.querySelectorAll('.section');
-    console.log('🔍 Ditemukan', sections.length, 'sections di DOM');
     if (sections.length === 0) {
         console.error('❌ ERROR: Tidak ada sections di DOM!');
         return;
@@ -89,7 +111,6 @@ document.addEventListener('DOMContentLoaded', function() {
     showSection(currentMenu);
 
     // Navigasi via semua elemen [data-menu] (navbar + card + tombol)
-    // Gunakan event delegation di document agar tidak perlu re-attach saat konten berubah
     document.addEventListener('click', function(e) {
         const target = e.target.closest('[data-menu]');
         
@@ -100,15 +121,15 @@ document.addEventListener('DOMContentLoaded', function() {
         if (target.classList.contains('stat-item')) return;
 
         e.preventDefault();
-        e.stopPropagation(); // Cegah event bubble ke handler lain
+        e.stopPropagation(); 
 
         const menuName = target.getAttribute('data-menu');
         if (!menuName) return;
 
         console.log('🔗 data-menu clicked:', menuName);
 
-        // Cegah pushState duplikat jika sudah di halaman yang sama
-        if (window.location.pathname === `/${menuName}`) {
+        // Cegah pushState duplikat jika sudah di halaman yang sama (dan tidak ada parameter pencarian/id)
+        if (window.location.pathname === `/${menuName}` && window.location.search === '') {
             showSection(menuName);
             if (navMenu) {
                 navMenu.classList.remove('active');
@@ -121,6 +142,12 @@ document.addEventListener('DOMContentLoaded', function() {
         history.pushState({ menu: menuName }, '', `/${menuName}`);
         showSection(menuName);
 
+        // Jika menu kegiatan diklik dari navbar, reset ke daftar kegiatan
+        if (menuName === 'kegiatan' && typeof loadKegiatan === 'function' && window.isViewingDetail) {
+            loadKegiatan(window.currentPage || 1);
+        }
+
+        // Tutup menu setelah klik
         if (navMenu) {
             navMenu.classList.remove('active');
             if (menuToggle) menuToggle.classList.remove('active');
@@ -128,13 +155,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Mobile menu toggle — capture:true agar tidak diblokir stopPropagation lain
+    // Mobile menu toggle
     if (menuToggle && navMenu) {
         menuToggle.addEventListener('click', function(e) {
             e.stopPropagation();
             const isActive = navMenu.classList.toggle('active');
             menuToggle.classList.toggle('active', isActive);
-            // menu-open: kunci scroll + trigger header slide-up via CSS
             document.body.classList.toggle('menu-open', isActive);
         }, true);
     }

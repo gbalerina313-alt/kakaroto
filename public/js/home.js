@@ -48,8 +48,13 @@ async function loadHomeData() {
                     return tmp.textContent || tmp.innerText || "";
                 };
 
-                container.innerHTML = data.data.kegiatanTerbaru.map(kegiatan => `
-                    <div class="kegiatan-card" onclick="viewKegiatan('${kegiatan.id}')">
+                container.innerHTML = data.data.kegiatanTerbaru.map(kegiatan => {
+                    // ==== BUAT SLUG JUDUL UNTUK URL DI HOMEPAGE ====
+                    const slugJudul = kegiatan.judul.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
+                    const slug = `${slugJudul}-${kegiatan.id}`;
+
+                    return `
+                    <div class="kegiatan-card" onclick="viewKegiatan('${kegiatan.id}', '${slug}')">
                         <img src="${kegiatan.gambar[0] || 'https://via.placeholder.com/280x200'}" alt="${kegiatan.judul}" class="kegiatan-image">
                         <div class="kegiatan-content">
                             <h3>${kegiatan.judul}</h3>
@@ -59,7 +64,8 @@ async function loadHomeData() {
                             <p>${stripHtml(kegiatan.deskripsi).substring(0, 100)}...</p>
                         </div>
                     </div>
-                `).join('');
+                    `;
+                }).join('');
             }
         } else {
             console.error('Gagal memuat data:', data);
@@ -70,13 +76,17 @@ async function loadHomeData() {
 }
 
 // Fungsi untuk navigasi langsung ke detail suatu kegiatan saat card-nya diklik
-function viewKegiatan(id) {
+window.viewKegiatan = function(id, slug) {
+    // ==== Update URL agar masuk riwayat browser menggunakan Judul ====
+    history.pushState({ menu: 'kegiatan', detailId: id }, '', `/kegiatan?view=${slug}`);
+
     const section = document.getElementById('kegiatan');
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     section.classList.add('active');
     
     document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
-    document.querySelector('.nav-link[data-menu="kegiatan"]').classList.add('active');
+    const navLinkTarget = document.querySelector('.nav-link[data-menu="kegiatan"]');
+    if(navLinkTarget) navLinkTarget.classList.add('active');
     
     if (typeof loadKegiatanDetail === 'function') {
         loadKegiatanDetail(id);
@@ -139,5 +149,4 @@ function initCarousel() {
             dotsContainer.appendChild(dot);
         }
     }
-}
-
+}x
