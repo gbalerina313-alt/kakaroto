@@ -4,16 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Forum Organisasi Anak Tigaraksa - Tempat Anak Muda Berkumpul!</title>
-    <!-- GOOGLE FONTS -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FONT AWESOME -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- CUSTOM CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <link rel="icon" href="images/fatigas1.png" type="image/png">
 </head>
 <body>
-    <!-- Header & Navbar -->
     <header class="header">
         <nav class="navbar">
             <div class="container">
@@ -42,16 +39,13 @@
         </nav>
     </header>
 
-    <!-- Main Content -->
     <main class="main-content">
-        <!-- HOME -->
         <section id="home" class="section active">
-            <!-- HERO SECTION - CAROUSEL GAMBAR -->
             <div class="hero">
                 <div class="hero-slides">
-                    <div class="hero-slide active" style="background-image: url('images/tempat.jpeg');"></div>
-                    <div class="hero-slide" style="background-image: url('images/bersamatigaraksa.jpeg');"></div>
-                    <div class="hero-slide" style="background-image: url('images/slide3.jpg');"></div>
+                    <div class="hero-slide active" style="background-image: url('images/bersamatigaraksa.jpeg');"></div>
+                    <div class="hero-slide" style="background-image: url('images/potobareng.jpeg');"></div>
+                    <div class="hero-slide" style="background-image: url('images/barengbareng.jpeg');"></div>
                 </div>
                 <button class="carousel-btn btn-prev" id="prevSlide"><i class="fas fa-chevron-left"></i></button>
                 <button class="carousel-btn btn-next" id="nextSlide"><i class="fas fa-chevron-right"></i></button>
@@ -60,7 +54,6 @@
             </div>
 
             <div class="container">
-                <!-- ABOUT SECTION -->
                 <section class="about-section">
                     <div class="section-header">
                         <h2>Tentang Forum Ini</h2>
@@ -68,7 +61,6 @@
                     </div>
                     <p class="about-text">Forum Organisasi Anak Tigaraksa adalah wadah komunikasi super seru untuk anak-anak muda di Anak kita! Di sini kita bisa berbagi informasi kegiatan, upload foto-foto keren, dan suarakan aspirasi kita. Semua untuk membangun komunitas yang lebih solid dan asyik!</p>
                     
-                    <!-- SATU CARD TENTANG KAMI -->
                     <a href="#" data-menu="tentang" class="about-card-link">
                         <div class="role-card card-blue">
                             <div class="role-icon"></div>
@@ -78,7 +70,6 @@
                     </a>
                 </section>
 
-                <!-- STATS SECTION (3 KOLOM) -->
                 <section class="stats-section">
                     <div class="stat-item" data-target="kegiatan">
                         <div class="stat-number" id="statKegiatan">0</div>
@@ -94,20 +85,17 @@
                     </div>
                 </section>
 
-                <!-- RECENT ACTIVITY (Kegiatan Terbaru & Terpopuler) -->
                 <section class="recent-activity">
                     <div class="section-header">
                         <h2>Kegiatan Terbaru & Terpopuler</h2>
                         <p>Jangan ketinggalan update!</p>
                     </div>
                     <div id="recentKegiatanContainer" class="kegiatan-grid">
-                        <!-- Akan diisi oleh JavaScript -->
-                    </div>
+                        </div>
                 </section>
             </div>
         </section>
 
-        <!-- TENTANG KAMI -->
         <section id="tentang" class="section">
             <div class="container">
                 <div class="section-header">
@@ -147,7 +135,6 @@
             </div>
         </section>
 
-        <!-- KEGIATAN -->
         <section id="kegiatan" class="section">
             <div class="container">
                 <div class="section-header">
@@ -160,16 +147,13 @@
                 </div>
 
                 <div id="kegiatanContainer" class="kegiatan-portal">
-                    <!-- Akan diisi oleh JavaScript -->
-                </div>
+                    </div>
 
                 <div class="pagination" id="paginationContainer">
-                    <!-- Akan diisi oleh JavaScript -->
-                </div>
+                    </div>
             </div>
         </section>
 
-        <!-- GALERI -->
         <section id="galeri" class="section">
             <div class="container">
                 <div class="section-header">
@@ -178,8 +162,7 @@
                 </div>
                 
                 <div id="galeriContainer" class="gallery-grid">
-                    <!-- Akan diisi oleh JavaScript -->
-                </div>
+                    </div>
 
                 <div class="gallery-modal" id="galleryModal">
                     <span class="close">&times;</span>
@@ -191,7 +174,6 @@
             </div>
         </section>
 
-        <!-- DOKUMEN -->
         <section id="dokumen" class="section">
             <div class="container">
                 <div class="section-header">
@@ -200,12 +182,10 @@
                 </div>
                 
                 <div id="dokumenContainer" class="dokumen-list">
-                    <!-- Akan diisi oleh JavaScript -->
-                </div>
+                    </div>
             </div>
         </section>
 
-        <!-- ASPIRASI -->
         <section id="aspirasi" class="section">
             <div class="container">
                 <div class="section-header">
@@ -249,7 +229,6 @@
         </section>
     </main>
 
-    <!-- KONTAK FOOTER -->
     <footer class="footer">
         <div class="container">
             <div class="footer-content">
@@ -266,13 +245,17 @@
                             <div class="contact-icon whatsapp">
                                 <i class="fab fa-whatsapp"></i>
                             </div>
-                            <p><strong>WhatsApp:</strong><br>+62 821-1234-5678</p>
+                            <p><strong>WhatsApp:</strong><br>
+                                <a href="https://wa.me/6282112345678" target="_blank" style="color: white; text-decoration: none; border-bottom: 1px dashed rgba(255,255,255,0.5);">+62 821-1234-5678</a>
+                            </p>
                         </div>
                         <div class="contact-item">
                             <div class="contact-icon email">
                                 <i class="fas fa-envelope"></i>
                             </div>
-                            <p><strong>Email:</strong><br>info@tigaraksa.org</p>
+                            <p><strong>Email:</strong><br>
+                                <a href="mailto:info@tigaraksa.org" style="color: white; text-decoration: none; border-bottom: 1px dashed rgba(255,255,255,0.5);">info@tigaraksa.org</a>
+                            </p>
                         </div>
                         <div class="contact-item">
                             <div class="contact-icon clock">
@@ -303,12 +286,11 @@
             </div>
 
             <div class="footer-bottom">
-                <p>&copy; 2026 Forum Organisasi Anak Tigaraksa 💚 | Dibuat dengan ❤️ untuk Anak Muda Tigaraksa</p>
+                <p>&copy; 2026 Forum Organisasi Anak Tigaraksa | untuk Anak Muda Tigaraksa</p>
             </div>
         </div>
     </footer>
 
-    <!-- JS EKSTERNAL -->
     <script src="js/api-client.js"></script>
     <script src="js/main.js"></script>
     <script src="js/home.js"></script>

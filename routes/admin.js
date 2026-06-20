@@ -9,17 +9,31 @@ const logActivity = require('../utils/logger');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key';
 
-// Middleware auth
-const verifyToken = (req, res, next) => {
+// =========================================================================
+// MIDDLEWARE AUTH (DIPERBARUI)
+// Mengecek apakah token valid & apakah akun masih ada di database
+// =========================================================================
+const verifyToken = async (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ success: false, message: 'Token tidak ditemukan' });
+  
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    // PERBAIKAN: pastikan hanya role 'admin' yang boleh memakai endpoint admin ini.
+    
+    // Pastikan hanya role 'admin' yang boleh memakai endpoint admin ini.
     // Tanpa ini, token superadmin yang valid juga akan lolos di sini.
     if (decoded.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Akses ditolak. Khusus Admin.' });
     }
+
+    // CEK DATABASE: Memastikan akun admin ini BENAR-BENAR MASIH ADA
+    const [rows] = await db.query('SELECT id FROM admins WHERE id = ?', [decoded.id]);
+    
+    if (rows.length === 0) {
+      // Jika hasil query kosong (admin sudah dihapus), langsung tolak aksesnya!
+      return res.status(401).json({ success: false, message: 'Sesi ditolak: Akun Anda telah dihapus oleh Super Admin.' });
+    }
+
     req.admin = decoded;
     next();
   } catch (err) {

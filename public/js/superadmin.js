@@ -1,8 +1,5 @@
 // ========== KONFIGURASI ==========
-// ===== DYNAMIC API BASE URL =====
-// Otomatis menyesuaikan dengan domain saat ini
 const API_BASE = window.location.origin;
-// FIX: Gunakan key 'superadminToken' agar tidak bentrok dengan admin biasa
 let adminToken = localStorage.getItem('superadminToken');
 let currentUser = null;
 
@@ -32,9 +29,51 @@ function escapeHtml(str) {
     });
 }
 
+// FUNGSI CUSTOM POP-UP KONFIRMASI (Pengganti window.confirm bawaan)
+function showCustomConfirm(message, onConfirm) {
+    let modal = document.getElementById('customConfirmModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'customConfirmModal';
+        modal.className = 'modal';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width: 400px; text-align: center; padding: 2.5rem 2rem;">
+                <div style="font-size: 4rem; color: var(--danger); margin-bottom: 1rem;">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <h3 style="margin-bottom: 1.5rem; color: var(--dark); font-size: 1.2rem; font-weight: 600;" id="confirmMessageText"></h3>
+                <div class="modal-buttons" style="display: flex; gap: 1rem; justify-content: center; margin-top: 0;">
+                    <button id="btnConfirmCancel" class="btn-cancel" style="flex: 1;">Batal</button>
+                    <button id="btnConfirmOk" class="btn-submit" style="flex: 1; background: var(--danger);">Ya, Lanjutkan!</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    
+    document.getElementById('confirmMessageText').textContent = message;
+    modal.classList.add('show');
+    
+    const btnOk = document.getElementById('btnConfirmOk');
+    const btnCancel = document.getElementById('btnConfirmCancel');
+    
+    // Hapus event listener lama
+    const newBtnOk = btnOk.cloneNode(true);
+    const newBtnCancel = btnCancel.cloneNode(true);
+    btnOk.parentNode.replaceChild(newBtnOk, btnOk);
+    btnCancel.parentNode.replaceChild(newBtnCancel, btnCancel);
+    
+    newBtnOk.addEventListener('click', () => {
+        modal.classList.remove('show');
+        onConfirm(); // Eksekusi fungsi hapus jika diklik
+    });
+    
+    newBtnCancel.addEventListener('click', () => {
+        modal.classList.remove('show');
+    });
+}
+
 // ========== AUTO LOGOUT (TOKEN EXPIRED) ==========
-// Timer yang otomatis logout PERSIS pada saat token expired (klaim "exp" di JWT),
-// walau user diam saja tanpa melakukan request apapun ke server.
 window.tokenExpiryTimeout = null;
 
 function scheduleAutoLogout(token) {
@@ -45,68 +84,59 @@ function scheduleAutoLogout(token) {
     const decoded = decodeToken(token);
     if (!decoded || !decoded.exp) return;
 
-    const expiryMs = decoded.exp * 1000; // klaim "exp" JWT dalam detik -> ms
+    const expiryMs = decoded.exp * 1000;
     const now = Date.now();
     const msUntilExpiry = expiryMs - now;
 
     if (msUntilExpiry <= 0) {
-        // Token sudah kadaluwarsa duluan (misal: device tertidur lama / jam berubah)
         handleSessionExpired();
         return;
     }
 
-    // setTimeout max aman di browser ~24.8 hari, token kita cuma 10h jadi aman dipasang langsung
     window.tokenExpiryTimeout = setTimeout(() => {
         handleSessionExpired();
     }, msUntilExpiry);
 }
 
-// Dipanggil baik oleh timer otomatis MAUPUN saat ada response 401 dari server (lihat apiFetch)
 let sessionExpiredHandled = false;
-function handleSessionExpired() {
-    if (sessionExpiredHandled) return; // mencegah alert dobel kalau timer & 401 ke-trigger bersamaan
+function handleSessionExpired(customMsg) {
+    if (sessionExpiredHandled) return;
     sessionExpiredHandled = true;
 
     if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
     if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
 
-    // FIX: Gunakan key 'superadminToken'
     localStorage.removeItem('superadminToken');
     adminToken = null;
     currentUser = null;
 
-    alert('Sesi Anda telah berakhir. Silakan login kembali.');
+    showToast(customMsg || 'Sesi Anda telah berakhir. Silakan login kembali.', 'error');
 
     showLoginForm();
-
-    // reset flag setelah balik ke form login, supaya logout berikutnya bisa ter-trigger lagi
     sessionExpiredHandled = false;
 }
 
 // ========== WRAPPER FETCH (DETEKSI 401 DARI SERVER) ==========
-// Semua request ke /superadmin-api/... yang butuh token sebaiknya lewat fungsi ini,
-// supaya begitu server bilang 401 (token invalid/expired), langsung auto-logout + alert.
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, options);
-    if (res.status === 401) {
-        // Coba baca pesan dari server untuk konteks (opsional)
-        let message = 'Sesi Anda telah berakhir. Silakan login kembali.';
+    
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+        let message = 'Sesi Anda telah berakhir atau akun Anda telah dinonaktifkan.';
         try {
             const data = await res.clone().json();
             if (data?.message) message = data.message;
-        } catch (e) { /* abaikan, pakai pesan default */ }
+        } catch (e) {}
 
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
         
-        // FIX: Gunakan key 'superadminToken'
         localStorage.removeItem('superadminToken');
         adminToken = null;
         currentUser = null;
 
         if (!sessionExpiredHandled) {
             sessionExpiredHandled = true;
-            alert(message);
+            showToast(message, 'error');
             showLoginForm();
             sessionExpiredHandled = false;
         }
@@ -130,17 +160,16 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             adminToken = data.token;
             currentUser = decodeToken(adminToken);
             
-            // FIX: Gunakan key 'superadminToken'
             localStorage.setItem('superadminToken', adminToken);
             
             scheduleAutoLogout(adminToken);
-            showToast('Login berhasil!');
+            showToast('Login berhasil!', 'success');
             showAdminDashboard();
         } else {
-            showToast('Login gagal: ' + data.message, 'error');
+            showToast('Login gagal: ' + (data.message || 'Username atau password salah'), 'error');
         }
     } catch (error) {
-        showToast('Terjadi kesalahan', 'error');
+        showToast('Terjadi kesalahan pada server', 'error');
     }
 });
 
@@ -155,43 +184,33 @@ function showAdminDashboard() {
     document.getElementById('adminSection').style.display = 'flex';
     document.querySelector('.admin-container').classList.remove('login-active');
     document.getElementById('userName').textContent = currentUser?.username || 'Super Admin';
-    setupNavigation(); // ini sudah memanggil handleHashNavigation() yang me-load data menu aktif
+    setupNavigation();
     
-    // ========== AUTO REFRESH DATA SUPERADMIN (setiap 15 detik) ==========
     if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
     window.superadminRefreshInterval = setInterval(() => {
         const activePage = document.querySelector('.admin-page.active');
         if (!activePage) return;
         const pageId = activePage.id;
         
-        loadDashboard(); // Selalu refresh dashboard (statistik)
+        loadDashboard();
         
-        if (pageId === 'kegiatan') {
-            loadKegiatan();
-        } else if (pageId === 'galeri') {
-            loadGaleri();
-        } else if (pageId === 'dokumen') {
-            loadDokumen();
-        } else if (pageId === 'aspirasi') {
-            loadAspirasi();
-        } else if (pageId === 'users') {
-            loadAdmins();
-        } else if (pageId === 'activity') {
-            loadActivities();
-        }
+        if (pageId === 'kegiatan') loadKegiatan();
+        else if (pageId === 'galeri') loadGaleri();
+        else if (pageId === 'dokumen') loadDokumen();
+        else if (pageId === 'aspirasi') loadAspirasi();
+        else if (pageId === 'users') loadAdmins();
+        else if (pageId === 'activity') loadActivities();
     }, 15000);
 }
 
-// Daftar menu yang valid, supaya hash sembarangan tidak menampilkan halaman kosong
 const VALID_MENUS = ['dashboard', 'kegiatan', 'galeri', 'dokumen', 'aspirasi', 'users', 'activity'];
 const DEFAULT_MENU = 'dashboard';
 
-// Menampilkan satu menu berdasarkan namanya, tanpa mengubah hash (dipanggil oleh hashchange / klik)
 function activateMenu(menu) {
     if (!VALID_MENUS.includes(menu)) menu = DEFAULT_MENU;
 
     const page = document.getElementById(menu);
-    if (!page) return; // halaman tidak ada di DOM (mis. menu superadmin-only pada halaman admin)
+    if (!page) return;
 
     document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
     page.classList.add('active');
@@ -200,10 +219,8 @@ function activateMenu(menu) {
     const navLink = document.querySelector(`.nav-item[data-menu="${menu}"]`);
     if (navLink) navLink.classList.add('active');
 
-    // Statistik dashboard selalu di-refresh apapun menu yang dibuka (dipakai juga oleh header/stat card lain)
     loadDashboard();
 
-    // Muat data spesifik menu yang baru ditampilkan supaya selalu fresh
     if (menu === 'kegiatan') loadKegiatan();
     else if (menu === 'galeri') loadGaleri();
     else if (menu === 'dokumen') loadDokumen();
@@ -212,7 +229,6 @@ function activateMenu(menu) {
     else if (menu === 'activity') loadActivities();
 }
 
-// Membaca hash saat ini (#galeri -> "galeri") dan menampilkan menu yang sesuai
 function handleHashNavigation() {
     const menu = window.location.hash.replace('#', '') || DEFAULT_MENU;
     activateMenu(menu);
@@ -223,8 +239,6 @@ function setupNavigation() {
         link.addEventListener('click', (e) => {
             e.preventDefault();
             const menu = link.getAttribute('data-menu');
-            // Mengubah hash akan otomatis memicu event 'hashchange' di bawah,
-            // jadi tidak perlu panggil activateMenu() dua kali di sini.
             if (window.location.hash !== `#${menu}`) {
                 window.location.hash = menu;
             } else {
@@ -233,27 +247,23 @@ function setupNavigation() {
         });
     });
 
-    // Setiap kali hash berubah (klik menu, tombol back/forward browser, dsb)
     window.addEventListener('hashchange', handleHashNavigation);
-
-    // Tampilkan menu sesuai hash yang ada di URL saat dashboard pertama kali dibuka
-    // (misalnya user refresh halaman saat berada di /superadmin#galeri)
     handleHashNavigation();
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
-        // FIX: Gunakan key 'superadminToken'
         localStorage.removeItem('superadminToken');
         showLoginForm();
+        showToast('Logout berhasil!', 'success');
     });
 
     document.getElementById('logoutBtnMobile').addEventListener('click', () => {
         if (window.superadminRefreshInterval) clearInterval(window.superadminRefreshInterval);
         if (window.tokenExpiryTimeout) clearTimeout(window.tokenExpiryTimeout);
-        // FIX: Gunakan key 'superadminToken'
         localStorage.removeItem('superadminToken');
         showLoginForm();
+        showToast('Logout berhasil!', 'success');
     });
 }
 
@@ -267,7 +277,6 @@ async function loadDashboard() {
             document.getElementById('totalGaleriStat').textContent = data.data.totalGaleri;
             document.getElementById('totalDokumenStat').textContent = data.data.totalDokumen;
             
-            // Mengambil Total Aspirasi Asli untuk Superadmin
             const resAsp = await apiFetch(`${API_BASE}/superadmin-api/aspirasi`, { headers: { 'Authorization': `Bearer ${adminToken}` } });
             const dataAsp = await resAsp.json();
             if (dataAsp.success) document.getElementById('totalAspirasiStat').textContent = dataAsp.data.length;
@@ -341,7 +350,6 @@ function openKegiatanForm() {
     document.getElementById('kegiatanForm').addEventListener('submit', submitKegiatan);
     openModal();
 
-    // AKTIFKAN FITUR EDITOR WORD JIKA ADA CKEDITOR
     setTimeout(() => {
         if(typeof CKEDITOR !== 'undefined') {
             if(CKEDITOR.instances.kgDeskripsi) {
@@ -357,7 +365,6 @@ async function submitKegiatan(e) {
     const formData = new FormData();
     formData.append('judul', document.getElementById('kgJudul').value);
     
-    // AMBIL DATA DARI EDITOR (SUPERADMIN)
     const deskripsiVal = typeof CKEDITOR !== 'undefined' ? CKEDITOR.instances.kgDeskripsi.getData() : document.getElementById('kgDeskripsi').value;
     formData.append('deskripsi', deskripsiVal);
 
@@ -374,7 +381,7 @@ async function submitKegiatan(e) {
             body: formData
         });
         const data = await res.json();
-        if(data.success) { showToast('Kegiatan ditambahkan'); closeModal(); loadKegiatan(); loadDashboard(); }
+        if(data.success) { showToast('Kegiatan berhasil ditambahkan!', 'success'); closeModal(); loadKegiatan(); loadDashboard(); }
         else { showToast('Gagal: ' + data.message, 'error'); }
     } catch(err) { showToast('Error: ' + err.message, 'error'); }
 }
@@ -427,7 +434,6 @@ async function editKegiatan(id) {
         const formData = new FormData();
         formData.append('judul', document.getElementById('ekJudul').value);
         
-        // AMBIL DATA DARI EDITOR SAAT EDIT
         const deskripsiVal = typeof CKEDITOR !== 'undefined' ? CKEDITOR.instances.ekDeskripsi.getData() : document.getElementById('ekDeskripsi').value;
         formData.append('deskripsi', deskripsiVal);
 
@@ -438,12 +444,11 @@ async function editKegiatan(id) {
         for (let f of files) formData.append('gambar', f);
         const updateRes = await apiFetch(`${API_BASE}/superadmin-api/kegiatan/${id}`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
         const updateData = await updateRes.json();
-        if (updateData.success) { showToast('Kegiatan diupdate'); closeModal(); loadKegiatan(); }
+        if (updateData.success) { showToast('Kegiatan berhasil diupdate!', 'success'); closeModal(); loadKegiatan(); }
         else { showToast('Gagal: ' + updateData.message, 'error'); }
     });
     openModal();
 
-    // AKTIFKAN FITUR EDITOR WORD SAAT EDIT (SUPERADMIN)
     setTimeout(() => {
         if(typeof CKEDITOR !== 'undefined') {
             if(CKEDITOR.instances.ekDeskripsi) {
@@ -455,10 +460,11 @@ async function editKegiatan(id) {
 }
 
 async function deleteKegiatan(id) {
-    if(confirm('Hapus kegiatan ini?')) {
+    showCustomConfirm('Apakah Anda yakin ingin menghapus kegiatan ini? Data yang terhapus tidak dapat dikembalikan.', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/kegiatan/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        showToast('Kegiatan berhasil dihapus!', 'success');
         loadKegiatan(); loadDashboard();
-    }
+    });
 }
 
 // ==================== GALERI ====================
@@ -534,16 +540,17 @@ async function submitGaleri(e) {
     try {
         const res = await apiFetch(`${API_BASE}/superadmin-api/galeri`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
         const data = await res.json();
-        if(data.success) { showToast('Galeri ditambahkan'); closeModal(); loadGaleri(); loadDashboard(); }
+        if(data.success) { showToast('Galeri berhasil ditambahkan!', 'success'); closeModal(); loadGaleri(); loadDashboard(); }
         else { showToast('Gagal: ' + data.message, 'error'); }
     } catch(err) { showToast('Error: ' + err.message, 'error'); }
 }
 
 async function deleteGaleri(id) {
-    if(confirm('Hapus galeri ini?')) {
+    showCustomConfirm('Apakah Anda yakin ingin menghapus foto dari galeri ini?', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/galeri/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        showToast('Galeri berhasil dihapus!', 'success');
         loadGaleri(); loadDashboard();
-    }
+    });
 }
 
 // ==================== DOKUMEN ====================
@@ -605,16 +612,17 @@ async function submitDokumen(e) {
     try {
         const res = await apiFetch(`${API_BASE}/superadmin-api/dokumen`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: formData });
         const data = await res.json();
-        if(data.success) { showToast('Dokumen ditambahkan'); closeModal(); loadDokumen(); loadDashboard(); }
+        if(data.success) { showToast('Dokumen berhasil ditambahkan!', 'success'); closeModal(); loadDokumen(); loadDashboard(); }
         else { showToast('Gagal: ' + data.message, 'error'); }
     } catch(err) { showToast('Error: ' + err.message, 'error'); }
 }
 
 async function deleteDokumen(id) {
-    if(confirm('Hapus dokumen ini?')) {
+    showCustomConfirm('Apakah Anda yakin ingin menghapus dokumen ini?', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/dokumen/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        showToast('Dokumen berhasil dihapus!', 'success');
         loadDokumen(); loadDashboard();
-    }
+    });
 }
 
 // ==================== ASPIRASI ====================
@@ -657,7 +665,6 @@ async function viewAspirasiDetail(id) {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
         });
         
-        // Escape HTML
         const escapeHtml = (str) => {
             if (!str) return '';
             return str.replace(/[&<>]/g, function(m) {
@@ -668,8 +675,6 @@ async function viewAspirasiDetail(id) {
             });
         };
         
-        // PERBAIKAN FINAL ASPIRASI TEXT ALIGNMENT 
-        // <div> dan ${escapeHtml} disatukan di 1 baris
         modalBody.innerHTML = `
             <div class="aspirasi-detail" style="max-width: 100%; text-align: left;">
                 <h3 style="text-align: center; margin-bottom: 25px;">📋 Detail Aspirasi</h3>
@@ -682,7 +687,7 @@ async function viewAspirasiDetail(id) {
                 <div style="background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 25px; max-height: 300px; overflow-y: auto; word-wrap: break-word; white-space: pre-wrap; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; font-size: 14.5px; line-height: 1.6; text-align: left;">${escapeHtml(aspirasi.isi || '-')}</div>
                 <div class="modal-buttons" style="margin-top: 10px; display: flex; gap: 12px;">
                     <button type="button" class="btn-cancel" onclick="closeModal()" style="flex: 1;">Tutup</button>
-                    ${!aspirasi.dibaca ? `<button type="button" class="btn-submit" onclick="markAsRead('${aspirasi.id}'); closeModal(); loadAspirasi();" style="flex: 1;">Tandai Sudah Dibaca</button>` : ''}
+                    ${!aspirasi.dibaca ? `<button type="button" class="btn-submit" onclick="markAsRead('${aspirasi.id}'); closeModal();" style="flex: 1;">Tandai Sudah Dibaca</button>` : ''}
                 </div>
             </div>
         `;
@@ -695,14 +700,16 @@ async function viewAspirasiDetail(id) {
 
 async function markAsRead(id) {
     await apiFetch(`${API_BASE}/superadmin-api/aspirasi/${id}/baca`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` } });
+    showToast('Aspirasi berhasil ditandai sudah dibaca!', 'success');
     loadAspirasi();
 }
 
 async function deleteAspirasi(id) {
-    if(confirm('Hapus aspirasi ini?')) {
+    showCustomConfirm('Apakah Anda yakin ingin menghapus masukan/aspirasi ini?', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/aspirasi/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        showToast('Aspirasi berhasil dihapus!', 'success');
         loadAspirasi(); loadDashboard();
-    }
+    });
 }
 
 // ==================== KELOLA ADMIN ====================
@@ -748,17 +755,18 @@ function openTambahAdminForm() {
             body: JSON.stringify({ username, password })
         });
         const data = await res.json();
-        if(data.success) { showToast('Admin ditambahkan'); closeModal(); loadAdmins(); }
+        if(data.success) { showToast('Admin berhasil ditambahkan!', 'success'); closeModal(); loadAdmins(); }
         else { showToast('Gagal: ' + data.message, 'error'); }
     });
     openModal();
 }
 
 async function deleteAdmin(id, username) {
-    if(confirm(`Hapus admin "${username}"?`)) {
+    showCustomConfirm(`Apakah Anda yakin ingin menghapus admin "${username}"? Akses mereka akan langsung ditutup.`, async () => {
         await apiFetch(`${API_BASE}/superadmin-api/admins/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        showToast('Admin berhasil dihapus!', 'success');
         loadAdmins();
-    }
+    });
 }
 
 // ==================== RIWAYAT AKTIVITAS ====================
@@ -783,9 +791,8 @@ async function loadActivities() {
     } catch(e) { console.error(e); }
 }
 
-// FUNGSI UNTUK MENGHAPUS SEMUA RIWAYAT
 async function deleteAllActivities() {
-    if(confirm('Peringatan: Yakin ingin menghapus SEMUA riwayat aktivitas? Tindakan ini tidak dapat dibatalkan.')) {
+    showCustomConfirm('PERINGATAN: Apakah Anda yakin ingin menghapus SEMUA riwayat aktivitas? Tindakan ini tidak dapat dibatalkan.', async () => {
         try {
             const res = await apiFetch(`${API_BASE}/superadmin-api/activity-logs`, { 
                 method: 'DELETE', 
@@ -793,7 +800,7 @@ async function deleteAllActivities() {
             });
             const data = await res.json();
             if(data.success) { 
-                showToast('Semua riwayat berhasil dihapus'); 
+                showToast('Semua riwayat berhasil dihapus!', 'success'); 
                 loadActivities(); 
             } else { 
                 showToast('Gagal: ' + data.message, 'error'); 
@@ -801,7 +808,7 @@ async function deleteAllActivities() {
         } catch(err) { 
             showToast('Error: ' + err.message, 'error'); 
         }
-    }
+    });
 }
 
 // ========== MODAL ==========
@@ -822,17 +829,15 @@ window.deleteAspirasi = deleteAspirasi;
 window.viewAspirasiDetail = viewAspirasiDetail;
 window.markAsRead = markAsRead;
 window.deleteAdmin = deleteAdmin;
-window.deleteAllActivities = deleteAllActivities; // Tombol Hapus Riwayat Terekspos
+window.deleteAllActivities = deleteAllActivities; 
 window.closeModal = closeModal;
 
 // ========== INIT ==========
 if (adminToken) {
     const user = decodeToken(adminToken);
     if (user && user.role === 'superadmin') {
-        // Cek dulu apakah token sudah kadaluwarsa sebelum menampilkan dashboard
-        const now = Math.floor(Date.now() / 1000); // detik, sama satuan dengan klaim "exp" JWT
+        const now = Math.floor(Date.now() / 1000);
         if (user.exp && user.exp <= now) {
-            // FIX: Gunakan key 'superadminToken'
             localStorage.removeItem('superadminToken');
             adminToken = null;
             showLoginForm();
@@ -841,7 +846,6 @@ if (adminToken) {
             showAdminDashboard();
         }
     } else {
-        // FIX: Gunakan key 'superadminToken'
         localStorage.removeItem('superadminToken');
         showLoginForm();
     }
