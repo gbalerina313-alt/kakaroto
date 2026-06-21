@@ -334,7 +334,7 @@ function openKegiatanForm() {
             <div class="form-group"><label>Tanggal</label><input type="date" id="kgTanggal" required></div>
             <div class="form-group"><label>Lokasi</label><input type="text" id="kgLokasi" required></div>
             <div class="form-group">
-                <label>Gambar (Max 5 file, maks 800 KB/file)</label>
+                <label>Gambar (Max 800 KB/file)</label>
                 <div class="file-input-wrapper">
                     <label for="kgGambar" class="file-input-label">Klik untuk upload gambar</label>
                     <input type="file" id="kgGambar" multiple accept="image/*">
@@ -510,7 +510,7 @@ function openGaleriForm() {
         <form id="galeriForm" enctype="multipart/form-data">
             <div class="form-group"><label>Deskripsi</label><textarea id="glDeskripsi" required></textarea></div>
             <div class="form-group"><label>Kegiatan (Opsional)</label><input type="text" id="glKegiatan" placeholder="Umum"></div>
-            <div class="form-group"><label>Foto (Max 10 file, maks 800 KB/file)</label><div class="file-input-wrapper"><label for="glFoto" class="file-input-label">Klik untuk upload foto</label><input type="file" id="glFoto" multiple accept="image/*"></div><div id="glPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div>
+            <div class="form-group"><label>Foto (Max 800 KB/file)</label><div class="file-input-wrapper"><label for="glFoto" class="file-input-label">Klik untuk upload foto</label><input type="file" id="glFoto" multiple accept="image/*"></div><div id="glPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div>
             <div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div>
         </form>
     `;
@@ -588,7 +588,7 @@ function openDokumenForm() {
         <form id="dokumenForm" enctype="multipart/form-data">
             <div class="form-group"><label>Judul</label><input type="text" id="dkJudul" required></div>
             <div class="form-group"><label>Deskripsi</label><textarea id="dkDeskripsi" placeholder="Opsional"></textarea></div>
-            <div class="form-group"><label>File Dokumen (Max 5 file)</label><div class="file-input-wrapper"><label for="dkFile" class="file-input-label">Klik untuk upload file</label><input type="file" id="dkFile" multiple></div><div id="dkPreview" style="margin-top:10px; font-size:12px; color:#666;"></div></div>
+            <div class="form-group"><label>File Dokumen</label><div class="file-input-wrapper"><label for="dkFile" class="file-input-label">Klik untuk upload file</label><input type="file" id="dkFile" multiple></div><div id="dkPreview" style="margin-top:10px; font-size:12px; color:#666;"></div></div>
             <div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div>
         </form>
     `;

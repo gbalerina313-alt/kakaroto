@@ -269,7 +269,7 @@ function openKegiatanForm() {
             <div class="form-group"><label>Tanggal</label><input type="date" id="kgTanggal" required></div>
             <div class="form-group"><label>Lokasi</label><input type="text" id="kgLokasi" required></div>
             <div class="form-group">
-                <label>Gambar (Max 5 file, maks 800 KB/file)</label>
+                <label>Gambar (Max 800 KB/file)</label>
                 <div class="file-input-wrapper">
                     <label for="kgGambar" class="file-input-label">Klik untuk upload gambar</label>
                     <input type="file" id="kgGambar" multiple accept="image/*">
@@ -433,7 +433,7 @@ function renderGaleri() {
 
 function openGaleriForm() {
     const modalBody = document.getElementById('modalBody');
-    modalBody.innerHTML = `<h3>Tambah Galeri</h3><form id="galeriForm" enctype="multipart/form-data"><div class="form-group"><label>Deskripsi</label><textarea id="glDeskripsi" required></textarea></div><div class="form-group"><label>Kegiatan (Opsional)</label><input type="text" id="glKegiatan" placeholder="Umum"></div><div class="form-group"><label>Foto (Max 10 file, maks 800 KB/file)</label><div class="file-input-wrapper"><label for="glFoto" class="file-input-label">Upload foto</label><input type="file" id="glFoto" multiple accept="image/*"></div><div id="glPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div><div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div></form>`;
+    modalBody.innerHTML = `<h3>Tambah Galeri</h3><form id="galeriForm" enctype="multipart/form-data"><div class="form-group"><label>Deskripsi</label><textarea id="glDeskripsi" required></textarea></div><div class="form-group"><label>Kegiatan (Opsional)</label><input type="text" id="glKegiatan" placeholder="Umum"></div><div class="form-group"><label>Foto (Max maks 800 KB/file)</label><div class="file-input-wrapper"><label for="glFoto" class="file-input-label">Upload foto</label><input type="file" id="glFoto" multiple accept="image/*"></div><div id="glPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div><div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div></form>`;
     document.getElementById('glFoto').addEventListener('change', function(e) {
         document.getElementById('glPreview').innerHTML = '';
         Array.from(e.target.files).forEach(f => { const r = new FileReader(); r.onload = ev => { document.getElementById('glPreview').innerHTML += `<img src="${ev.target.result}" style="width:80px;height:80px;object-fit:cover;border-radius:5px;">`; }; r.readAsDataURL(f); });
@@ -495,7 +495,7 @@ function renderDokumen() {
 
 function openDokumenForm() {
     const modalBody = document.getElementById('modalBody');
-    modalBody.innerHTML = `<h3>Tambah Dokumen</h3><form id="dokumenForm" enctype="multipart/form-data"><div class="form-group"><label>Judul</label><input type="text" id="dkJudul" required></div><div class="form-group"><label>Deskripsi</label><textarea id="dkDeskripsi"></textarea></div><div class="form-group"><label>File (Max 5)</label><div class="file-input-wrapper"><label for="dkFile" class="file-input-label">Upload file</label><input type="file" id="dkFile" multiple></div><div id="dkPreview" style="margin-top:10px; font-size:12px; color:#666;"></div></div><div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div></form>`;
+    modalBody.innerHTML = `<h3>Tambah Dokumen</h3><form id="dokumenForm" enctype="multipart/form-data"><div class="form-group"><label>Judul</label><input type="text" id="dkJudul" required></div><div class="form-group"><label>Deskripsi</label><textarea id="dkDeskripsi"></textarea></div><div class="form-group"><label>File</label><div class="file-input-wrapper"><label for="dkFile" class="file-input-label">Upload file</label><input type="file" id="dkFile" multiple></div><div id="dkPreview" style="margin-top:10px; font-size:12px; color:#666;"></div></div><div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div></form>`;
     document.getElementById('dkFile').addEventListener('change', function(e) { document.getElementById('dkPreview').innerHTML = `<i class="fas fa-file"></i> ${this.files.length} file dipilih`; });
     document.getElementById('dokumenForm').addEventListener('submit', async (e) => {
         e.preventDefault(); const fd = new FormData(); fd.append('judul', document.getElementById('dkJudul').value); fd.append('deskripsi', document.getElementById('dkDeskripsi').value); fd.append('type', 'dokumen');
