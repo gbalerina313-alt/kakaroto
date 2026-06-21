@@ -16,7 +16,9 @@ router.get('/test', async (req, res) => {
 router.get('/kegiatan', async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
-    const limit = 6;
+    // PERBAIKAN: Ambil limit dari query URL. Jika tidak ada, pakai angka besar (misal 1000)
+    // agar frontend bisa mengambil semua data untuk client-side pagination & search.
+    const limit = parseInt(req.query.limit) || 1000;
     const offset = (page - 1) * limit;
     
     const [rows] = await db.query(

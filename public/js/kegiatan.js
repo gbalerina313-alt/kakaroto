@@ -2,7 +2,10 @@ window.currentPage = 1;
 let totalPages = 1;
 window.isViewingDetail = false; 
 
-// Fungsi untuk membuang tag HTML pada teks pratinjau pendek
+let allKegiatan = [];
+let filteredKegiatan = [];
+const KEGIATAN_PAGE_LIMIT = 6;
+
 function stripHtml(html) {
     let tmp = document.createElement("DIV");
     tmp.innerHTML = html;
@@ -10,61 +13,88 @@ function stripHtml(html) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    // ==== Cek URL saat website pertama direfresh/dimuat (Membaca Judul) ====
     const urlParams = new URLSearchParams(window.location.search);
     const viewSlug = urlParams.get('view');
+    window.currentPage = parseInt(urlParams.get('page')) || 1;
     
     if (viewSlug && window.location.pathname === '/kegiatan') {
-        const detailId = viewSlug.split('-').pop(); // Ambil ID dari bagian paling belakang
+        const detailId = viewSlug.split('-').pop();
         loadKegiatanDetail(detailId);
     } else {
-        loadKegiatan();
+        loadKegiatanData();
     }
     
-    document.getElementById('kegiatanSearch').addEventListener('input', searchKegiatan);
+    document.getElementById('kegiatanSearch').addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        filteredKegiatan = allKegiatan.filter(keg => 
+            keg.judul.toLowerCase().includes(query) || 
+            keg.lokasi.toLowerCase().includes(query) ||
+            (keg.deskripsi && stripHtml(keg.deskripsi).toLowerCase().includes(query))
+        );
+        window.currentPage = 1;
+        window.renderKegiatan();
+    });
 });
 
-async function loadKegiatan(page = 1) {
+async function loadKegiatanData() {
     window.isViewingDetail = false; 
-    const data = await APIClient.get(`/kegiatan?page=${page}`);
+    const data = await APIClient.get(`/kegiatan?limit=500`); 
     
     if (data.success) {
-        window.currentPage = data.page;
-        totalPages = data.pages;
+        allKegiatan = data.data;
         
-        const container = document.getElementById('kegiatanContainer');
+        const query = document.getElementById('kegiatanSearch').value.toLowerCase();
+        filteredKegiatan = allKegiatan.filter(keg => 
+            keg.judul.toLowerCase().includes(query) || 
+            keg.lokasi.toLowerCase().includes(query) ||
+            (keg.deskripsi && stripHtml(keg.deskripsi).toLowerCase().includes(query))
+        );
         
-        if (data.data.length === 0) {
-            container.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Tidak ada kegiatan ditemukan</p>';
-        } else {
-            container.innerHTML = data.data.map(kegiatan => {
-                // ==== BUAT SLUG JUDUL UNTUK URL ====
-                // Merubah "Rapat Tahunan 2026!" menjadi "rapat-tahunan-2026-id123"
-                const slugJudul = kegiatan.judul.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
-                const slug = `${slugJudul}-${kegiatan.id}`;
-
-                return `
-                <div class="kegiatan-article">
-                    <img src="${kegiatan.gambar[0] || 'https://via.placeholder.com/300x250'}" alt="${kegiatan.judul}" class="kegiatan-article-image">
-                    <div class="kegiatan-article-body" style="overflow: hidden;">
-                        <h2 style="word-wrap: break-word; word-break: break-word;">${kegiatan.judul}</h2>
-                        <div class="kegiatan-article-meta">
-                            <span><i class="fas fa-calendar"></i> ${new Date(kegiatan.tanggal).toLocaleDateString('id-ID')}</span>
-                            <span style="margin-left: 1rem;"><i class="fas fa-map-marker-alt"></i> ${kegiatan.lokasi}</span>
-                        </div>
-                        <p class="kegiatan-article-text" style="word-wrap: break-word; word-break: break-word; overflow-wrap: break-word;">${stripHtml(kegiatan.deskripsi).substring(0, 200)}...</p>
-                        
-                        <a href="#" onclick="viewKegiatanDetail(event, '${kegiatan.id}', '${slug}')" class="btn-read-more">Baca Selengkapnya</a>
-                    </div>
-                </div>
-                `;
-            }).join('');
-        }
-        updatePagination();
+        window.renderKegiatan();
     }
 }
 
-// ==== FUNGSI BACA SELENGKAPNYA (Mencatat Judul di URL) ====
+// ==== DIEKSPOS KE GLOBAL ====
+window.renderKegiatan = function() {
+    const container = document.getElementById('kegiatanContainer');
+    
+    if (filteredKegiatan.length === 0) {
+        container.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #64748b;">Tidak ada kegiatan ditemukan</p>';
+        document.getElementById('paginationContainer').innerHTML = '';
+        return;
+    }
+
+    totalPages = Math.ceil(filteredKegiatan.length / KEGIATAN_PAGE_LIMIT);
+    if (window.currentPage > totalPages) window.currentPage = totalPages;
+
+    const startIdx = (window.currentPage - 1) * KEGIATAN_PAGE_LIMIT;
+    const endIdx = startIdx + KEGIATAN_PAGE_LIMIT;
+    const paginatedItems = filteredKegiatan.slice(startIdx, endIdx);
+
+    container.innerHTML = paginatedItems.map(kegiatan => {
+        const slugJudul = kegiatan.judul.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
+        const slug = `${slugJudul}-${kegiatan.id}`;
+
+        return `
+        <div class="kegiatan-article">
+            <img src="${kegiatan.gambar[0] || 'https://via.placeholder.com/300x250'}" alt="${kegiatan.judul}" class="kegiatan-article-image">
+            <div class="kegiatan-article-body" style="overflow: hidden;">
+                <h2 style="word-wrap: break-word; word-break: break-word;">${kegiatan.judul}</h2>
+                <div class="kegiatan-article-meta">
+                    <span><i class="fas fa-calendar"></i> ${new Date(kegiatan.tanggal).toLocaleDateString('id-ID')}</span>
+                    <span style="margin-left: 1rem;"><i class="fas fa-map-marker-alt"></i> ${kegiatan.lokasi}</span>
+                </div>
+                <p class="kegiatan-article-text" style="word-wrap: break-word; word-break: break-word; overflow-wrap: break-word;">${stripHtml(kegiatan.deskripsi).substring(0, 200)}...</p>
+                
+                <a href="#" onclick="viewKegiatanDetail(event, '${kegiatan.id}', '${slug}')" class="btn-read-more">Baca Selengkapnya</a>
+            </div>
+        </div>
+        `;
+    }).join('');
+
+    updatePagination();
+}
+
 window.viewKegiatanDetail = function(e, id, slug) {
     e.preventDefault();
     history.pushState({ menu: 'kegiatan', detailId: id }, '', `/kegiatan?view=${slug}`);
@@ -73,6 +103,10 @@ window.viewKegiatanDetail = function(e, id, slug) {
 
 async function loadKegiatanDetail(id) {
     window.isViewingDetail = true; 
+    
+    const searchBox = document.querySelector('#kegiatan .filter-box');
+    if (searchBox) searchBox.style.display = 'none';
+
     const data = await APIClient.get(`/kegiatan/${id}`);
     
     if (data.success) {
@@ -107,31 +141,44 @@ async function loadKegiatanDetail(id) {
     }
 }
 
-// ==== FUNGSI KEMBALI KE DAFTAR ====
 window.kembaliKeDaftar = function() {
-    history.pushState({ menu: 'kegiatan' }, '', `/kegiatan`);
-    loadKegiatan(window.currentPage);
+    window.isViewingDetail = false;
+    // ==== PERBAIKAN: Ingat halaman terakhir saat ditekan "Back" ====
+    history.pushState({ menu: 'kegiatan' }, '', `/kegiatan?page=${window.currentPage}`);
+    
+    const searchBox = document.querySelector('#kegiatan .filter-box');
+    if (searchBox) searchBox.style.display = 'block';
+
+    window.renderKegiatan();
 };
 
 function updatePagination() {
     const container = document.getElementById('paginationContainer');
-    container.innerHTML = '';
-    for (let i = 1; i <= totalPages; i++) {
-        const button = document.createElement('button');
-        button.textContent = i;
-        button.className = i === currentPage ? 'active' : '';
-        button.onclick = () => loadKegiatan(i);
-        container.appendChild(button);
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
     }
+
+    let html = `<button onclick="changeKegiatanPage(${window.currentPage - 1})" ${window.currentPage === 1 ? 'disabled' : ''}>&laquo; Prev</button>`;
+    
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= window.currentPage - 1 && i <= window.currentPage + 1)) {
+            html += `<button class="${i === window.currentPage ? 'active' : ''}" onclick="changeKegiatanPage(${i})">${i}</button>`;
+        } else if (i === window.currentPage - 2 || i === window.currentPage + 2) {
+            html += `<span style="padding: 0.4rem; color: #64748b;">...</span>`;
+        }
+    }
+    
+    html += `<button onclick="changeKegiatanPage(${window.currentPage + 1})" ${window.currentPage === totalPages ? 'disabled' : ''}>Next &raquo;</button>`;
+    container.innerHTML = html;
 }
 
-function searchKegiatan() {
-    const searchTerm = document.getElementById('kegiatanSearch').value.toLowerCase();
-    const articles = document.querySelectorAll('.kegiatan-article');
-    articles.forEach(article => {
-        const text = article.textContent.toLowerCase();
-        article.style.display = text.includes(searchTerm) ? 'grid' : 'none';
-    });
+// ==== PERBAIKAN: Menyuntikkan ke History URL ====
+window.changeKegiatanPage = function(page) {
+    window.currentPage = page;
+    history.pushState({ menu: 'kegiatan' }, '', `/kegiatan?page=${page}`);
+    window.renderKegiatan();
+    document.getElementById('kegiatan').scrollIntoView({ behavior: 'smooth' });
 }
 
 let kegiatanRefreshInterval = null;
@@ -140,7 +187,7 @@ function startKegiatanRefresh() {
     kegiatanRefreshInterval = setInterval(() => {
         const kegiatanSection = document.getElementById('kegiatan');
         if (kegiatanSection && kegiatanSection.classList.contains('active') && !window.isViewingDetail) {
-            loadKegiatan(window.currentPage);
+            loadKegiatanData();
         }
     }, 5000); 
 }

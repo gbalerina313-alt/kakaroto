@@ -135,7 +135,9 @@
                                 <i class="fas fa-plus"></i> Tambah Kegiatan
                             </button>
                         </div>
-
+                        <div class="table-controls">
+                            <input type="text" id="kegiatanSearch" class="table-search" placeholder="🔍 Cari judul atau lokasi..." oninput="handleSearch('kegiatan')">
+                        </div>
                         <div class="table-container">
                             <table class="admin-table">
                                 <thead>
@@ -153,6 +155,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <div class="table-pagination" id="kegiatanPagination"></div>
                     </section>
 
                     <section id="galeri" class="admin-page">
@@ -162,7 +165,9 @@
                                 <i class="fas fa-plus"></i> Tambah Galeri
                             </button>
                         </div>
-
+                        <div class="table-controls">
+                            <input type="text" id="galeriSearch" class="table-search" placeholder="🔍 Cari deskripsi galeri..." oninput="handleSearch('galeri')">
+                        </div>
                         <div class="table-container">
                             <table class="admin-table">
                                 <thead>
@@ -179,6 +184,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <div class="table-pagination" id="galeriPagination"></div>
                     </section>
 
                     <section id="dokumen" class="admin-page">
@@ -188,7 +194,9 @@
                                 <i class="fas fa-plus"></i> Tambah Dokumen
                             </button>
                         </div>
-
+                        <div class="table-controls">
+                            <input type="text" id="dokumenSearch" class="table-search" placeholder="🔍 Cari judul dokumen..." oninput="handleSearch('dokumen')">
+                        </div>
                         <div class="table-container">
                             <table class="admin-table">
                                 <thead>
@@ -205,13 +213,16 @@
                                 </tbody>
                             </table>
                         </div>
+                        <div class="table-pagination" id="dokumenPagination"></div>
                     </section>
 
                     <section id="aspirasi" class="admin-page">
                         <div class="page-header">
                             <h2>Manajemen Aspirasi</h2>
                         </div>
-
+                        <div class="table-controls">
+                            <input type="text" id="aspirasiSearch" class="table-search" placeholder="🔍 Cari nama atau judul aspirasi..." oninput="handleSearch('aspirasi')">
+                        </div>
                         <div class="table-container">
                             <table class="admin-table">
                                 <thead>
@@ -230,6 +241,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <div class="table-pagination" id="aspirasiPagination"></div>
                     </section>
 
                 </div>

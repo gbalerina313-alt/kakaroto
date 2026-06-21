@@ -2,7 +2,6 @@
  * FUNGSI GLOBAL
  */
 
-// 1. Fungsi utama untuk berpindah section
 function showSection(menuName) {
     if (!menuName) {
         console.warn('showSection: menuName tidak valid');
@@ -10,10 +9,7 @@ function showSection(menuName) {
     }
     
     const sections = document.querySelectorAll('.section');
-    if (sections.length === 0) {
-        console.warn('showSection: Tidak ada .section ditemukan di DOM');
-        return;
-    }
+    if (sections.length === 0) return;
     
     sections.forEach(section => section.classList.remove('active'));
     
@@ -21,14 +17,11 @@ function showSection(menuName) {
     if (activeSection) {
         activeSection.classList.add('active');
         window.scrollTo(0, 0);
-        console.log('✅ Menampilkan section:', menuName);
     } else {
-        console.warn('⚠️ Section tidak ditemukan:', menuName, '- menampilkan home');
         const homeSection = document.getElementById('home');
         if (homeSection) homeSection.classList.add('active');
     }
 
-    // Update active class di navbar
     document.querySelectorAll('[data-menu]').forEach(link => {
         if (link.getAttribute('data-menu') === menuName) {
             link.classList.add('active');
@@ -38,7 +31,6 @@ function showSection(menuName) {
     });
 }
 
-// 2. Fungsi navigasi dari tombol/card dengan path-based URL
 function goToMenu(menuName) {
     history.pushState({ menu: menuName }, '', `/${menuName}`);
     showSection(menuName);
@@ -46,43 +38,55 @@ function goToMenu(menuName) {
     if (navMenu) navMenu.classList.remove('active');
 }
 
-// 3. Parse menu dari URL path
 function getCurrentMenuFromUrl() {
     const path = window.location.pathname;
-    const validPages = ['home', 'tentang', 'kegiatan', 'galeri', 'dokumen', 'aspirasi', 'kegiatan-detail'];
+    const validPages = ['home', 'tentang', 'kegiatan', 'galeri', 'dokumen', 'aspirasi'];
     if (path === '/' || path === '') return 'home';
     const menu = path.substring(1);
     return validPages.includes(menu) ? menu : 'home';
 }
 
-// 4. Popstate di LUAR DOMContentLoaded — Mengatur aksi tombol Back/Forward Browser
+// ==== PERBAIKAN: Tangkap event Popstate (Back/Forward Browser) dengan URL Halaman ====
 window.addEventListener('popstate', function(event) {
     const menu = event.state ? event.state.menu : getCurrentMenuFromUrl();
-    console.log('🔙 Back/Forward clicked, showing:', menu);
     showSection(menu);
     
-    // ==== PERBAIKAN BUG MOBILE MENU STUCK ====
-    // Saat user memencet Back/Kembali, kita wajib memastikan menu mobile ditutup 
-    // dan scroll layar dibuka kembali agar tidak freeze.
     const navMenu = document.getElementById('navMenu');
     const menuToggle = document.getElementById('menuToggle');
     if (navMenu) navMenu.classList.remove('active');
     if (menuToggle) menuToggle.classList.remove('active');
     document.body.classList.remove('menu-open');
 
-    // ==== Handle Back Button dengan URL Berisi Judul (Slug) ====
+    // MENGAMBIL INFORMASI HALAMAN (PAGE) DARI URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const page = parseInt(urlParams.get('page')) || 1;
+
     if (menu === 'kegiatan') {
-        const urlParams = new URLSearchParams(window.location.search);
         const viewSlug = urlParams.get('view'); 
         if (viewSlug) {
-            // Ambil ID dari bagian paling belakang string (setelah tanda strip terakhir)
             const id = viewSlug.split('-').pop();
             if (typeof loadKegiatanDetail === 'function') loadKegiatanDetail(id);
         } else {
-            // Jika tidak ada parameter tapi sedang di mode detail, kembali ke daftar
-            if (typeof loadKegiatan === 'function' && window.isViewingDetail) {
-                loadKegiatan(window.currentPage || 1);
+            if (typeof window.renderKegiatan === 'function') {
+                window.currentPage = page;
+                window.isViewingDetail = false;
+                const searchBox = document.querySelector('#kegiatan .filter-box');
+                if (searchBox) searchBox.style.display = 'block';
+                window.renderKegiatan();
+            } else if (typeof loadKegiatanData === 'function') {
+                window.currentPage = page;
+                loadKegiatanData();
             }
+        }
+    } else if (menu === 'galeri') {
+        if (typeof window.renderGaleri === 'function') {
+            window.galeriCurrentPage = page;
+            window.renderGaleri();
+        }
+    } else if (menu === 'dokumen') {
+        if (typeof window.renderDokumen === 'function') {
+            window.dokumenCurrentPage = page;
+            window.renderDokumen();
         }
     }
 });
@@ -91,33 +95,18 @@ window.addEventListener('popstate', function(event) {
  * EVENT LISTENERS
  */
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('✅ DOM Content Loaded');
-
     const currentMenu = getCurrentMenuFromUrl();
-    console.log('📍 Current menu dari URL:', currentMenu);
-
-    // Selalu sync state dengan URL saat ini
     history.replaceState({ menu: currentMenu }, '', window.location.pathname);
 
     const navMenu = document.getElementById('navMenu');
     const menuToggle = document.getElementById('menuToggle');
 
-    // Tampilkan section sesuai URL
     const sections = document.querySelectorAll('.section');
-    if (sections.length === 0) {
-        console.error('❌ ERROR: Tidak ada sections di DOM!');
-        return;
-    }
-    showSection(currentMenu);
+    if (sections.length > 0) showSection(currentMenu);
 
-    // Navigasi via semua elemen [data-menu] (navbar + card + tombol)
     document.addEventListener('click', function(e) {
         const target = e.target.closest('[data-menu]');
-        
-        // Abaikan jika bukan elemen data-menu
         if (!target) return;
-
-        // Abaikan jika ini adalah stat-item (klik statistik, bukan navigasi link)
         if (target.classList.contains('stat-item')) return;
 
         e.preventDefault();
@@ -126,9 +115,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const menuName = target.getAttribute('data-menu');
         if (!menuName) return;
 
-        console.log('🔗 data-menu clicked:', menuName);
-
-        // Cegah pushState duplikat jika sudah di halaman yang sama (dan tidak ada parameter pencarian/id)
         if (window.location.pathname === `/${menuName}` && window.location.search === '') {
             showSection(menuName);
             if (navMenu) {
@@ -142,12 +128,21 @@ document.addEventListener('DOMContentLoaded', function() {
         history.pushState({ menu: menuName }, '', `/${menuName}`);
         showSection(menuName);
 
-        // Jika menu kegiatan diklik dari navbar, reset ke daftar kegiatan
-        if (menuName === 'kegiatan' && typeof loadKegiatan === 'function' && window.isViewingDetail) {
-            loadKegiatan(window.currentPage || 1);
+        // RESET PAGINATION KE HALAMAN 1 JIKA KLIK DARI NAVBAR
+        if (menuName === 'kegiatan' && typeof window.renderKegiatan === 'function') {
+            window.currentPage = 1;
+            window.isViewingDetail = false;
+            const searchBox = document.querySelector('#kegiatan .filter-box');
+            if (searchBox) searchBox.style.display = 'block';
+            window.renderKegiatan();
+        } else if (menuName === 'galeri' && typeof window.renderGaleri === 'function') {
+            window.galeriCurrentPage = 1;
+            window.renderGaleri();
+        } else if (menuName === 'dokumen' && typeof window.renderDokumen === 'function') {
+            window.dokumenCurrentPage = 1;
+            window.renderDokumen();
         }
 
-        // Tutup menu setelah klik
         if (navMenu) {
             navMenu.classList.remove('active');
             if (menuToggle) menuToggle.classList.remove('active');
@@ -155,7 +150,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Mobile menu toggle
     if (menuToggle && navMenu) {
         menuToggle.addEventListener('click', function(e) {
             e.stopPropagation();
@@ -165,7 +159,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }, true);
     }
 
-    // Klik di luar menu → tutup semua
     document.addEventListener('click', function(e) {
         if (!navMenu || !menuToggle) return;
         if (!navMenu.contains(e.target) && !menuToggle.contains(e.target)) {

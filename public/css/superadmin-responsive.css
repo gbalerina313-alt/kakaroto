@@ -34,7 +34,7 @@
         top: auto !important;
         right: 0 !important;
         width: 100% !important; 
-        height: 75px !important;
+        height: 70px !important; /* Disamakan dengan admin */
         background: var(--sidebar-bg) !important; 
         display: flex !important; 
         flex-direction: row !important;
@@ -44,9 +44,7 @@
         z-index: 9999 !important; 
         box-shadow: 0 -2px 15px rgba(0,0,0,0.2) !important;
         margin-left: 0 !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        -webkit-overflow-scrolling: touch !important;
+        overflow: visible !important;
     }
 
     .sidebar-header, 
@@ -54,22 +52,30 @@
         display: none !important; 
     }
 
+    /* Menu Navigasi - Dibuat bisa digeser ke samping (Scroll Horizontal) */
     .admin-nav {
         display: flex !important; 
         flex-direction: row !important; 
-        width: auto !important;
-        height: 75px !important;
+        width: 100% !important;
+        height: 70px !important;
         justify-content: flex-start !important; 
-        padding: 0 !important;
+        padding: 0 10px !important;
         margin: 0 !important;
         flex: none !important;
-        gap: 0 !important;
+        overflow-x: auto !important; /* Allow scroll */
+        flex-wrap: nowrap !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none !important; /* Hide scrollbar for Firefox */
+    }
+    
+    .admin-nav::-webkit-scrollbar {
+        display: none !important; /* Hide scrollbar for Chrome/Safari */
     }
 
     .nav-item {
         display: flex !important;
         flex-direction: column !important; 
-        padding: 8px 8px !important; 
+        padding: 8px 10px !important; 
         color: rgba(255,255,255,0.7) !important;
         border: none !important; 
         border-left: none !important;
@@ -77,17 +83,18 @@
         background: transparent !important;
         justify-content: center !important; 
         align-items: center !important; 
-        flex-shrink: 0 !important;
+        min-width: 75px !important; /* Beri ruang agar tidak gepeng */
+        flex-shrink: 0 !important; /* Mencegah item mengecil */
         gap: 4px !important;
         text-decoration: none !important;
         cursor: pointer !important;
         font-weight: 500 !important;
-        min-width: 60px !important;
     }
 
     .nav-item:hover {
         background: transparent !important;
         border-left: none !important;
+        padding: 8px 10px !important; /* Cegah loncat saat dihover */
         color: rgba(255,255,255,0.9) !important;
     }
 
@@ -100,17 +107,15 @@
 
     .nav-item i { 
         margin: 0 !important; 
-        font-size: 1.2rem !important;
+        font-size: 1.3rem !important;
         width: auto !important;
         text-align: center !important;
     }
 
     .nav-item span { 
-        font-size: 0.6rem !important; 
+        font-size: 0.65rem !important; 
         font-weight: normal !important;
         flex: none !important;
-        line-height: 1 !important;
-        white-space: nowrap !important;
     }
 
     /* Tombol Logout di Bottom Nav */
@@ -127,13 +132,14 @@
     .admin-main {
         width: 100% !important; 
         margin-left: 0 !important;
-        height: calc(100vh - 75px) !important;
+        height: calc(100vh - 70px) !important;
         overflow-y: auto !important; 
         -webkit-overflow-scrolling: touch !important;
         display: flex !important; 
         flex-direction: column !important;
         flex: 1 !important;
         order: -1 !important;
+        padding-bottom: 10px !important;
     }
 
     .admin-header { 
@@ -148,21 +154,6 @@
     .admin-header h1 { 
         font-size: 1.3rem !important; 
         margin-bottom: 0.5rem !important; 
-    }
-
-    .user-info {
-        display: inline-flex !important;
-        flex-direction: row !important;
-        flex-wrap: wrap !important;
-        gap: 0.5rem !important;
-        justify-content: center !important;
-    }
-
-    .role-badge {
-        margin-left: 0 !important;
-        margin-top: 0 !important;
-        padding: 4px 10px !important;
-        font-size: 10px !important;
     }
 
     .admin-content {
@@ -218,38 +209,26 @@
         width: 100% !important;
     }
 
+    /* Penyesuaian Search & Pagination Mobile */
+    .table-controls { justify-content: stretch; }
+    .table-search { max-width: 100%; }
+    .table-pagination { justify-content: center; flex-wrap: wrap; }
+
+    /* Toast Notification untuk Mobile (Mencegah tertutup Bottom Nav) */
     .toast-notification {
         bottom: 85px !important;
+        right: 15px !important;
+        left: 15px !important;
+        justify-content: center !important;
+        text-align: center !important;
     }
 }
 
 @media (max-width: 480px) {
-    /* Pop up Modal Superadmin (Isi Form) */
+    /* Pop up Modal Admin (Isi Form) */
     .modal-content { max-width: 95%; padding: 1.2rem; }
     .modal-buttons { flex-direction: column; }
     .modal-buttons button { width: 100%; margin: 5px 0; }
-
-    /* Menu lebih kecil untuk layar sangat kecil */
-    .admin-sidebar {
-        height: 70px !important;
-    }
-
-    .admin-main {
-        height: calc(100vh - 70px) !important;
-    }
-
-    .nav-item {
-        min-width: 50px !important;
-        padding: 6px 6px !important;
-    }
-
-    .nav-item i { 
-        font-size: 1rem !important;
-    }
-
-    .nav-item span { 
-        font-size: 0.5rem !important;
-    }
 
     /* Tabel untuk layar sangat kecil */
     .admin-table { 
@@ -261,9 +240,5 @@
         padding: 0.6rem 0.4rem !important;
         font-size: 0.75rem !important;
         min-width: 80px !important;
-    }
-
-    .toast-notification {
-        bottom: 80px !important;
     }
 }

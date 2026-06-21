@@ -1260,3 +1260,50 @@ body {
     .stat-number { font-size: 2.2rem; }
     .about-card { padding: 1.5rem; }
 }
+
+/* =========================================================
+   PERBAIKAN GALERI (Mencegah Melar) & DESAIN PAGINATION
+   ========================================================= */
+
+/* Mengubah auto-fit menjadi auto-fill agar sisa foto tidak melar */
+.gallery-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+    gap: 1.5rem !important;
+}
+
+/* Desain tombol Pagination Publik (Prev, Next, Angka) */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+.pagination button {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--light-gray, #e2e8f0);
+    background: white;
+    color: var(--dark, #1e293b);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.pagination button.active {
+    background: var(--primary, #2563eb);
+    color: white;
+    border-color: var(--primary, #2563eb);
+}
+
+.pagination button:hover:not(:disabled) {
+    background: var(--light-gray, #f1f5f9);
+}
+
+.pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

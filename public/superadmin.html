@@ -26,7 +26,6 @@
                     </div>
                     <button type="submit" class="btn-primary">Login</button>
                 </form>
-                <p style="text-align:center; margin-top:15px; color:#64748b; font-size:14px;">
             </div>
         </div>
 
@@ -99,55 +98,52 @@
 
                     <section id="kegiatan" class="admin-page">
                         <div class="page-header"><h2>Manajemen Kegiatan</h2><button class="btn-primary" onclick="openKegiatanForm()"><i class="fas fa-plus"></i> Tambah Kegiatan</button></div>
+                        <div class="table-controls"><input type="text" id="kegiatanSearch" class="table-search" placeholder="🔍 Cari judul atau lokasi..." oninput="handleSearch('kegiatan')"></div>
                         <div class="table-container"><table class="admin-table"><thead><tr><th>Judul</th><th>Tanggal</th><th>Lokasi</th><th>Aksi</th></tr></thead><tbody id="kegiatanTable"><tr class="placeholder-row"><td colspan="4">Memuat data...</td></tr></tbody></table></div>
+                        <div class="table-pagination" id="kegiatanPagination"></div>
                     </section>
 
                     <section id="galeri" class="admin-page">
                         <div class="page-header"><h2>Manajemen Galeri</h2><button class="btn-primary" onclick="openGaleriForm()"><i class="fas fa-plus"></i> Tambah Galeri</button></div>
+                        <div class="table-controls"><input type="text" id="galeriSearch" class="table-search" placeholder="🔍 Cari deskripsi galeri..." oninput="handleSearch('galeri')"></div>
                         <div class="table-container"><table class="admin-table"><thead><tr><th>Deskripsi</th><th>Kegiatan</th><th>Aksi</th></tr></thead><tbody id="galeriTable"><tr class="placeholder-row"><td colspan="3">Memuat data...</td></tr></tbody></table></div>
+                        <div class="table-pagination" id="galeriPagination"></div>
                     </section>
 
                     <section id="dokumen" class="admin-page">
                         <div class="page-header"><h2>Manajemen Dokumen</h2><button class="btn-primary" onclick="openDokumenForm()"><i class="fas fa-plus"></i> Tambah Dokumen</button></div>
+                        <div class="table-controls"><input type="text" id="dokumenSearch" class="table-search" placeholder="🔍 Cari judul dokumen..." oninput="handleSearch('dokumen')"></div>
                         <div class="table-container"><table class="admin-table"><thead><tr><th>Judul</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody id="dokumenTable"><tr class="placeholder-row"><td colspan="3">Memuat data...</td></tr></tbody></table></div>
+                        <div class="table-pagination" id="dokumenPagination"></div>
                     </section>
 
                     <section id="aspirasi" class="admin-page">
                         <div class="page-header"><h2>Manajemen Aspirasi</h2></div>
+                        <div class="table-controls"><input type="text" id="aspirasiSearch" class="table-search" placeholder="🔍 Cari nama atau judul..." oninput="handleSearch('aspirasi')"></div>
                         <div class="table-container"><table class="admin-table"><thead><tr><th>Nama</th><th>Email</th><th>Judul</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="aspirasiTable"><tr class="placeholder-row"><td colspan="5">Memuat data...</td></tr></tbody></table></div>
+                        <div class="table-pagination" id="aspirasiPagination"></div>
                     </section>
 
                     <section id="users" class="admin-page">
                         <div class="page-header"><h2>Kelola Akun Admin</h2><button class="btn-primary" onclick="openTambahAdminForm()"><i class="fas fa-user-plus"></i> Tambah Admin</button></div>
+                        <div class="table-controls"><input type="text" id="usersSearch" class="table-search" placeholder="🔍 Cari username..." oninput="handleSearch('users')"></div>
                         <div class="table-container"><table class="admin-table"><thead><tr><th>Username</th><th>Role</th><th>Dibuat Pada</th><th>Aksi</th></tr></thead><tbody id="adminTable"><tr class="placeholder-row"><td colspan="4">Memuat data admin...</td></tr></tbody></table></div>
+                        <div class="table-pagination" id="usersPagination"></div>
                     </section>
 
                     <section id="activity" class="admin-page">
                         <div class="page-header">
-                            <div>
-                                <h2><i class="fas fa-history"></i> Riwayat Aktivitas</h2>
-                                <p>Catatan semua tindakan admin dan superadmin</p>
-                            </div>
-                            <button class="btn-delete" onclick="deleteAllActivities()">
-                                <i class="fas fa-trash-alt"></i> Hapus Semua Riwayat
-                            </button>
+                            <div><h2><i class="fas fa-history"></i> Riwayat Aktivitas</h2><p>Catatan tindakan admin dan superadmin</p></div>
+                            <button class="btn-delete" onclick="deleteAllActivities()"><i class="fas fa-trash-alt"></i> Hapus Semua</button>
                         </div>
+                        <div class="table-controls"><input type="text" id="activitySearch" class="table-search" placeholder="🔍 Cari aktivitas atau admin..." oninput="handleSearch('activity')"></div>
                         <div class="table-container">
                             <table class="admin-table">
-                                <thead>
-                                    <tr>
-                                        <th>Waktu</th>
-                                        <th>Username</th>
-                                        <th>Role</th>
-                                        <th>Aksi</th>
-                                        <th>Target</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="activityTable">
-                                    <tr class="placeholder-row"><td colspan="5">Memuat data...</td></tr>
-                                </tbody>
+                                <thead><tr><th>Waktu</th><th>Username</th><th>Role</th><th>Aksi</th><th>Target</th></tr></thead>
+                                <tbody id="activityTable"><tr class="placeholder-row"><td colspan="5">Memuat data...</td></tr></tbody>
                             </table>
                         </div>
+                        <div class="table-pagination" id="activityPagination"></div>
                     </section>
 
                 </div>
@@ -156,10 +152,7 @@
     </div>
 
     <div id="formModal" class="modal">
-        <div class="modal-content">
-            <span class="close" onclick="closeModal()">&times;</span>
-            <div id="modalBody"></div>
-        </div>
+        <div class="modal-content"><span class="close" onclick="closeModal()">&times;</span><div id="modalBody"></div></div>
     </div>
 
     <script src="js/superadmin.js"></script>
