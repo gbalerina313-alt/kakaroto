@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin - Forum Organisasi Kecamatan Tigaraksa</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Tambahan style khusus untuk super admin */
+        .role-badge {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .admin-sidebar .sidebar-header h2 i {
+            color: #f59e0b;
+        }
+        
+        .nav-item[data-menu="users"] i {
+            color: #f59e0b;
+        }
+        
+        /* Toast notification */
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .toast-notification.error {
+            background: #ef4444;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        /* Loading spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- LOGIN SECTION -->
+        <div id="loginSection" class="login-section">
+            <div class="login-box">
+                <h1><i class="fas fa-crown"></i> Super Admin Panel</h1>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Username</label>
+                        <input type="text" id="loginUsername" placeholder="Masukkan username" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="loginPassword" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                </form>
+                <p style="text-align: center; margin-top: 1rem; font-size: 12px; color: #666;">
+                    <i class="fas fa-info-circle"></i> Demo: superadmin / super123
+                </p>
+            </div>
+        </div>
+
+        <!-- SUPER ADMIN DASHBOARD -->
+        <div id="adminSection" class="admin-wrapper" style="display: none;">
+            <!-- SIDEBAR -->
+            <aside class="admin-sidebar">
+                <div class="sidebar-header">
+                    <h2><i class="fas fa-crown"></i> Super Admin</h2>
+                </div>
+
+                <nav class="admin-nav">
+                    <a href="#" data-menu="dashboard" class="nav-item active">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#" data-menu="kegiatan" class="nav-item">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Kegiatan</span>
+                    </a>
+                    <a href="#" data-menu="galeri" class="nav-item">
+                        <i class="fas fa-images"></i>
+                        <span>Galeri</span>
+                    </a>
+                    <a href="#" data-menu="dokumen" class="nav-item">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Dokumen</span>
+                    </a>
+                    <a href="#" data-menu="aspirasi" class="nav-item">
+                        <i class="fas fa-comments"></i>
+                        <span>Aspirasi</span>
+                    </a>
+                    <!-- MENU KHUSUS SUPER ADMIN -->
+                    <a href="#" data-menu="users" class="nav-item">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Kelola Admin</span>
+                    </a>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <button id="logoutBtn" class="btn-logout">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main class="admin-main">
+                <!-- HEADER -->
+                <header class="admin-header">
+                    <div class="header-content">
+                        <h1>Forum Organisasi Kecamatan Tigaraksa</h1>
+                        <p class="user-info">
+                            Selamat datang, <strong id="userName">Super Admin</strong>
+                            <span class="role-badge"><i class="fas fa-crown"></i> Super Admin</span>
+                        </p>
+                    </div>
+                    <div class="header-actions">
+                        <button class="header-btn" onclick="showToast('Fitur notifikasi sedang dalam pengembangan', 'info')">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-badge">0</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- PAGE CONTENT -->
+                <div class="admin-content">
+
+                    <!-- DASHBOARD -->
+                    <section id="dashboard" class="admin-page active">
+                        <div class="page-header">
+                            <h2><i class="fas fa-tachometer-alt"></i> Dashboard Super Admin</h2>
+                            <p>Overview statistik forum organisasi</p>
+                        </div>
+
+                        <div class="dashboard-stats">
+                            <div class="stat-card">
+                                <div class="stat-icon calendar">
+                                    <i class="fas fa-calendar-alt"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <h3 id="totalKegiatanStat">0</h3>
+                                    <p>Total Kegiatan</p>
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon gallery">
+                                    <i class="fas fa-images"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <h3 id="totalGaleriStat">0</h3>
+                                    <p>Total Galeri</p>
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon document">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <h3 id="totalDokumenStat">0</h3>
+                                    <p>Total Dokumen</p>
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon aspirasi">
+                                    <i class="fas fa-comments"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <h3 id="totalAspirasiStat">0</h3>
+                                    <p>Total Aspirasi</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Statistik tambahan untuk super admin -->
+                        <div class="dashboard-stats" style="margin-top: 1rem;">
+                            <div class="stat-card" style="border-left-color: #f59e0b;">
+                                <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <h3 id="totalAdminStat">0</h3>
+                                    <p>Total Admin</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- KEGIATAN -->
+                    <section id="kegiatan" class="admin-page">
+                        <div class="page-header">
+                            <h2><i class="fas fa-calendar-alt"></i> Manajemen Kegiatan</h2>
+                            <button class="btn-primary" onclick="openKegiatanForm()">
+                                <i class="fas fa-plus"></i> Tambah Kegiatan
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Judul</th>
+                                        <th>Tanggal</th>
+                                        <th>Lokasi</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="kegiatanTable">
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                                            <div class="loading-spinner"></div> Memuat data...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- GALERI -->
+                    <section id="galeri" class="admin-page">
+                        <div class="page-header">
+                            <h2><i class="fas fa-images"></i> Manajemen Galeri</h2>
+                            <button class="btn-primary" onclick="openGaleriForm()">
+                                <i class="fas fa-plus"></i> Tambah Galeri
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Deskripsi</th>
+                                        <th>Kegiatan</th>
+                                        <th>Jumlah Foto</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="galeriTable">
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                                            <div class="loading-spinner"></div> Memuat data...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- DOKUMEN -->
+                    <section id="dokumen" class="admin-page">
+                        <div class="page-header">
+                            <h2><i class="fas fa-file-alt"></i> Manajemen Dokumen</h2>
+                            <button class="btn-primary" onclick="openDokumenForm()">
+                                <i class="fas fa-plus"></i> Tambah Dokumen
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Judul</th>
+                                        <th>Jumlah File</th>
+                                        <th>Tanggal</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dokumenTable">
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                                            <div class="loading-spinner"></div> Memuat data...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- ASPIRASI -->
+                    <section id="aspirasi" class="admin-page">
+                        <div class="page-header">
+                            <h2><i class="fas fa-comments"></i> Manajemen Aspirasi</h2>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nama</th>
+                                        <th>Email</th>
+                                        <th>Judul</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="aspirasiTable">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; padding: 2rem;">
+                                            <div class="loading-spinner"></div> Memuat data...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- KHUSUS SUPER ADMIN: KELOLA ADMIN -->
+                    <section id="users" class="admin-page">
+                        <div class="page-header">
+                            <h2><i class="fas fa-users-cog"></i> Kelola Akun Admin</h2>
+                            <button class="btn-primary" onclick="openTambahAdminForm()">
+                                <i class="fas fa-user-plus"></i> Tambah Admin Baru
+                            </button>
+                        </div>
+                        
+                        <!-- Info card -->
+                        <div style="background: #fef3c7; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #f59e0b;">
+                            <i class="fas fa-info-circle" style="color: #d97706;"></i>
+                            <strong style="color: #92400e;">Info:</strong>
+                            <span style="color: #78350f;">Halaman ini hanya bisa diakses oleh Super Admin. Anda dapat menambah atau menghapus akun admin biasa.</span>
+                        </div>
+                        
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th><i class="fas fa-user"></i> Username</th>
+                                        <th><i class="fas fa-tag"></i> Role</th>
+                                        <th><i class="fas fa-calendar"></i> Dibuat Pada</th>
+                                        <th><i class="fas fa-cog"></i> Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminTable">
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                                            <div class="loading-spinner"></div> Memuat data admin...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="formModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // KONFIGURASI
+        // ============================================
+        const API_BASE_URL = 'http://localhost:3000';
+        let adminToken = localStorage.getItem('adminToken');
+        let currentUser = null;
+
+        // ============================================
+        // HELPER FUNCTIONS
+        // ============================================
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast-notification ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function decodeToken(token) {
+            try {
+                const payload = token.split('.')[1];
+                return JSON.parse(atob(payload));
+            } catch(e) {
+                return null;
+            }
+        }
+
+        // ============================================
+        // LOGIN & AUTHENTICATION
+        // ============================================
+        function checkAuth() {
+            if (adminToken) {
+                const decoded = decodeToken(adminToken);
+                if (decoded && decoded.role === 'superadmin') {
+                    currentUser = decoded;
+                    showAdminDashboard();
+                } else {
+                    localStorage.removeItem('adminToken');
+                    adminToken = null;
+                    showLoginForm();
+                    showToast('Akses ditolak. Halaman ini khusus Super Admin!', 'error');
+                }
+            } else {
+                showLoginForm();
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // Show loading
+            const loginBtn = document.querySelector('#loginForm .btn-primary');
+            const originalText = loginBtn.innerHTML;
+            loginBtn.innerHTML = '<div class="loading-spinner"></div> Login...';
+            loginBtn.disabled = true;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin-api/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                
+                if (data.success && data.role === 'superadmin') {
+                    adminToken = data.token;
+                    currentUser = decodeToken(adminToken);
+                    localStorage.setItem('adminToken', adminToken);
+                    showToast('Login berhasil! Selamat datang Super Admin!', 'success');
+                    showAdminDashboard();
+                } else if (data.success && data.role !== 'superadmin') {
+                    showToast('Akses ditolak! Halaman ini khusus Super Admin.', 'error');
+                } else {
+                    showToast('Login gagal: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Terjadi kesalahan saat login', 'error');
+            } finally {
+                loginBtn.innerHTML = originalText;
+                loginBtn.disabled = false;
+            }
+        }
+
+        function showLoginForm() {
+            document.getElementById('loginSection').style.display = 'flex';
+            document.getElementById('adminSection').style.display = 'none';
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        function showAdminDashboard() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('adminSection').style.display = 'flex';
+            document.getElementById('userName').textContent = currentUser?.username || 'Super Admin';
+            setupAdminNav();
+            loadDashboard();
+            loadAdmins();
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            adminToken = null;
+            currentUser = null;
+            showLoginForm();
+            showToast('Anda telah logout', 'success');
+        }
+
+        // ============================================
+        // NAVIGATION
+        // ============================================
+        function setupAdminNav() {
+            document.querySelectorAll('[data-menu]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const menu = link.getAttribute('data-menu');
+                    showAdminPage(menu);
+                });
+            });
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+        }
+
+        function showAdminPage(pageName) {
+            document.querySelectorAll('.admin-page').forEach(page => page.classList.remove('active'));
+            const targetPage = document.getElementById(pageName);
+            if (targetPage) targetPage.classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            const activeNav = document.querySelector(`[data-menu="${pageName}"]`);
+            if (activeNav) activeNav.classList.add('active');
+            
+            // Load data sesuai halaman
+            if (pageName === 'dashboard') loadDashboard();
+            if (pageName === 'kegiatan') loadKegiatan();
+            if (pageName === 'galeri') loadGaleri();
+            if (pageName === 'dokumen') loadDokumen();
+            if (pageName === 'aspirasi') loadAspirasi();
+            if (pageName === 'users') loadAdmins();
+        }
+
+        // ============================================
+        // DASHBOARD
+        // ============================================
+        async function loadDashboard() {
+            try {
+                // Load dari API public untuk statistik konten
+                const homeResponse = await fetch(`${API_BASE_URL}/api/home`);
+                const homeData = await homeResponse.json();
+                
+                if (homeData.success) {
+                    document.getElementById('totalKegiatanStat').textContent = homeData.data.totalKegiatan;
+                    document.getElementById('totalGaleriStat').textContent = homeData.data.totalGaleri;
+                    document.getElementById('totalDokumenStat').textContent = homeData.data.totalDokumen;
+                    document.getElementById('totalAspirasiStat').textContent = homeData.data.totalAspirasi;
+                }
+                
+                // Load dari superadmin API untuk statistik admin
+                const statsResponse = await fetch(`${API_BASE_URL}/superadmin-api/stats`, {
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const statsData = await statsResponse.json();
+                
+                if (statsData.success) {
+                    document.getElementById('totalAdminStat').textContent = statsData.data.totalAdmin;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // ============================================
+        // FUNGSI CRUD (salin dari admin.js Anda)
+        // ============================================
+        // Catatan: Anda perlu menyalin fungsi-fungsi berikut dari admin.js yang sudah ada
+        // - loadKegiatan(), submitKegiatan(), deleteKegiatan(), editKegiatan()
+        // - loadGaleri(), submitGaleri(), deleteGaleri()
+        // - loadDokumen(), submitDokumen(), deleteDokumen()
+        // - loadAspirasi(), viewAspirasi(), markAsRead(), deleteAspirasi()
+        
+        // Saya akan tuliskan versi sederhananya di sini, tapi Anda bisa mengganti dengan kode dari admin.js Anda
+        
+        async function loadKegiatan() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin-api/kegiatan`, {
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const data = await response.json();
+                const tbody = document.getElementById('kegiatanTable');
+                tbody.innerHTML = '';
+                
+                if (data.success && data.data.length > 0) {
+                    data.data.forEach(kegiatan => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${kegiatan.judul}</td>
+                            <td>${new Date(kegiatan.tanggal).toLocaleDateString('id-ID')}</td>
+                            <td>${kegiatan.lokasi}</td>
+                            <td>
+                                <button class="btn-edit" onclick="editKegiatan('${kegiatan.id}')">Edit</button>
+                                <button class="btn-delete" onclick="deleteKegiatan('${kegiatan.id}')">Hapus</button>
+                            </td>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Belum ada kegiatan</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function deleteKegiatan(id) {
+            if (confirm('Yakin ingin menghapus kegiatan ini?')) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/admin-api/kegiatan/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${adminToken}` }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Kegiatan berhasil dihapus', 'success');
+                        loadKegiatan();
+                        loadDashboard();
+                    } else {
+                        showToast('Gagal menghapus: ' + data.message, 'error');
+                    }
+                } catch (error) {
+                    showToast('Terjadi kesalahan', 'error');
+                }
+            }
+        }
+
+        // Fungsi edit, submit, dll bisa ditambahkan sesuai kebutuhan
+        // Untuk sementara, buat fungsi placeholder
+        function openKegiatanForm() {
+            showToast('Fitur tambah kegiatan bisa diakses', 'info');
+        }
+        
+        function editKegiatan(id) {
+            showToast('Fitur edit kegiatan sedang dikembangkan', 'info');
+        }
+
+        async function loadGaleri() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin-api/galeri`, {
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const data = await response.json();
+                const tbody = document.getElementById('galeriTable');
+                tbody.innerHTML = '';
+                
+                if (data.success && data.data.length > 0) {
+                    data.data.forEach(galeri => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${galeri.deskripsi}</td>
+                            <td>${galeri.kegiatan}</td>
+                            <td>${galeri.foto.length}</td>
+                            <td>
+                                <button class="btn-delete" onclick="deleteGaleri('${galeri.id}')">Hapus</button>
+                            </td>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Belum ada galeri</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function deleteGaleri(id) {
+            if (confirm('Yakin ingin menghapus galeri ini?')) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/admin-api/galeri/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${adminToken}` }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Galeri berhasil dihapus', 'success');
+                        loadGaleri();
+                        loadDashboard();
+                    } else {
+                        showToast('Gagal menghapus: ' + data.message, 'error');
+                    }
+                } catch (error) {
+                    showToast('Terjadi kesalahan', 'error');
+                }
+            }
+        }
+
+        function openGaleriForm() {
+            showToast('Fitur tambah galeri bisa diakses', 'info');
+        }
+
+        async function loadDokumen() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin-api/dokumen`, {
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const data = await response.json();
+                const tbody = document.getElementById('dokumenTable');
+                tbody.innerHTML = '';
+                
+                if (data.success && data.data.length > 0) {
+                    data.data.forEach(dokumen => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${dokumen.judul}</td>
+                            <td>${dokumen.file.length}</td>
+                            <td>${new Date(dokumen.tglDibuat).toLocaleDateString('id-ID')}</td>
+                            <td>
+                                <button class="btn-delete" onclick="deleteDokumen('${dokumen.id}')">Hapus</button>
+                            </td>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Belum ada dokumen</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function deleteDokumen(id) {
+            if (confirm('Yakin ingin menghapus dokumen ini?')) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/admin-api/dokumen/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${adminToken}` }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Dokumen berhasil dihapus', 'success');
+                        loadDokumen();
+                        loadDashboard();
+                    } else {
+                        showToast('Gagal menghapus: ' + data.message, 'error');
+                    }
+                } catch (error) {
+                    showToast('Terjadi kesalahan', 'error');
+                }
+            }
+        }
+
+        function openDokumenForm() {
+            showToast('Fitur tambah dokumen bisa diakses', 'info');
+        }
+
+        async function loadAspirasi() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin-api/aspirasi`, {
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const data = await response.json();
+                const tbody = document.getElementById('aspirasiTable');
+                tbody.innerHTML = '';
+                
+                if (data.success && data.data.length > 0) {
+                    data.data.forEach(aspirasi => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${aspirasi.nama}</td>
+                            <td>${aspirasi.email}</td>
+                            <td>${aspirasi.judul}</td>
+                            <td><span class="status-badge ${aspirasi.dibaca ? 'dibaca' : 'belum'}">${aspirasi.dibaca ? 'Dibaca' : 'Belum dibaca'}</span></td>
+                            <td>
+                                <button class="btn-edit" onclick="viewAspirasi('${aspirasi.id}')">Lihat</button>
+                                ${!aspirasi.dibaca ? `<button class="btn-edit" onclick="markAsRead('${aspirasi.id}')">Tandai dibaca</button>` : ''}
+                                <button class="btn-delete" onclick="deleteAspirasi('${aspirasi.id}')">Hapus</button>
+                            </td>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Belum ada aspirasi</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function deleteAspirasi(id) {
+            if (confirm('Yakin ingin menghapus aspirasi ini?')) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/admin-api/aspirasi/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${adminToken}` }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        showToast('Aspirasi berhasil dihapus', 'success');
+                        loadAspirasi();
+                        loadDashboard();
+                    } else {
+                        showToast('Gagal menghapus: ' + data.message, 'error');
+                    }
+                } catch (error) {
+                    showToast('Terjadi kesalahan', 'error');
+                }
+            }
+        }
+
+        async function markAsRead(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/admin-api/aspirasi/${id}/baca`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('Aspirasi ditandai sudah dibaca', 'success');
+                    loadAspirasi();
+                } else {
+                    showToast('Gagal: ' + data.message, 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan', 'error');
+            }
+        }
+
+        function viewAspirasi(id) {
+            showToast('Fitur detail aspirasi bisa diakses', 'info');
+        }
+
+        // ============================================
+        // FUNGSI KHUSUS SUPER ADMIN (KELOLA ADMIN)
+        // ============================================
+        async function loadAdmins() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/superadmin-api/admins`, {
+                    headers: { 'Authorization': `Bearer ${adminToken}` }
+                });
+                const data = await response.json();
+                
+                const tbody = document.getElementById('adminTable');
+                tbody.innerHTML = '';
+                
+                if (data.success && data.data.length > 0) {
+                    data.data.forEach(admin => {
+                        const row = tbody.insertRow();
+                        const tanggal = new Date(admin.createdAt).toLocaleDateString('id-ID', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        });
+                        row.innerHTML = `
+                            <td><i class="fas fa-user-circle" style="color: #2563eb;"></i> <strong>${admin.username}</strong></td>
+                            <td><span class="status-badge dibaca" style="background: #dbeafe; color: #1e40af;"><i class="fas fa-user-shield"></i> Admin</span></td>
+                            <td>${tanggal}</td>
+                            <td>
+                                <button class="btn-delete" onclick="deleteAdmin('${admin.id}', '${admin.username}')">
+                                    <i class="fas fa-trash-alt"></i> Hapus
+                                </button>
+                            </td>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Belum ada admin selain Super Admin</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading admins:', error);
+                document.getElementById('adminTable').innerHTML = '<tr><td colspan="4" style="text-align: center; color: red;">Error memuat data admin</td></tr>';
+            }
+        }
+
+        function openTambahAdminForm() {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <h3><i class="fas fa-user-plus"></i> Tambah Admin Baru</h3>
+                <form id="tambahAdminForm">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Username</label>
+                        <input type="text" id="newUsername" placeholder="Masukkan username" required>
+                        <small style="color: #666;">Minimal 3 karakter</small>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="newPassword" placeholder="Masukkan password" required>
+                        <small style="color: #666;">Minimal 4 karakter</small>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="button" class="btn-cancel" onclick="closeModal()">Batal</button>
+                        <button type="submit" class="btn-submit">
+                            <i class="fas fa-save"></i> Tambah Admin
+                        </button>
+                    </div>
+                </form>
+            `;
+            
+            document.getElementById('tambahAdminForm').addEventListener('submit', submitTambahAdmin);
+            openModal();
+        }
+
+        async function submitTambahAdmin(e) {
+            e.preventDefault();
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            
+            // Validasi
+            if (username.length < 3) {
+                showToast('Username minimal 3 karakter!', 'error');
+                return;
+            }
+            if (password.length < 4) {
+                showToast('Password minimal 4 karakter!', 'error');
+                return;
+            }
+            
+            const submitBtn = document.querySelector('#tambahAdminForm .btn-submit');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<div class="loading-spinner"></div> Menyimpan...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/superadmin-api/admins`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast(`✅ Admin "${username}" berhasil ditambahkan!`, 'success');
+                    closeModal();
+                    loadAdmins();
+                    loadDashboard();
+                } else {
+                    showToast('❌ Gagal: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Terjadi kesalahan saat menambah admin', 'error');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        async function delete
