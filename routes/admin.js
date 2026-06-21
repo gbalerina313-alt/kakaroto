@@ -9,35 +9,23 @@ const logActivity = require('../utils/logger');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key';
 
-// =========================================================================
-// MIDDLEWARE AUTH (DIPERBARUI)
-// Mengecek apakah token valid & apakah akun masih ada di database
-// =========================================================================
+// Middleware auth
 const verifyToken = async (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ success: false, message: 'Token tidak ditemukan' });
   
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    
-    // Pastikan hanya role 'admin' yang boleh memakai endpoint admin ini.
-    // Tanpa ini, token superadmin yang valid juga akan lolos di sini.
     if (decoded.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Akses ditolak. Khusus Admin.' });
     }
-
-    // CEK DATABASE: Memastikan akun admin ini BENAR-BENAR MASIH ADA
     const [rows] = await db.query('SELECT id FROM admins WHERE id = ?', [decoded.id]);
-    
     if (rows.length === 0) {
-      // Jika hasil query kosong (admin sudah dihapus), langsung tolak aksesnya!
-      return res.status(401).json({ success: false, message: 'Sesi ditolak: Akun Anda telah dihapus oleh Super Admin.' });
+      return res.status(401).json({ success: false, message: 'Sesi ditolak: Akun Anda telah dihapus.' });
     }
-
     req.admin = decoded;
     next();
   } catch (err) {
-    // Expired maupun invalid sama-sama return 401 agar frontend auto logout
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({ success: false, message: 'Token telah kadaluwarsa' });
     }
@@ -45,7 +33,6 @@ const verifyToken = async (req, res, next) => {
   }
 };
 
-// Konfigurasi multer
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     let type = 'kegiatan';
@@ -60,18 +47,43 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
+const uploadImgConfig = multer({ storage, limits: { fileSize: 800 * 1024 } });
+const uploadDocConfig = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
 
-// ==================== LOGIN ====================
+const handleImgUpload = (field, maxCount) => {
+    const uploadFunc = uploadImgConfig.array(field, maxCount);
+    return (req, res, next) => {
+        uploadFunc(req, res, function (err) {
+            if (err) {
+                if (err.code === 'LIMIT_FILE_SIZE') {
+                    return res.status(400).json({ success: false, message: 'Gagal! Ukuran gambar terlalu besar (Maks 800 KB per file).' });
+                }
+                return res.status(400).json({ success: false, message: err.message });
+            }
+            next();
+        });
+    };
+};
+
+const handleDocUpload = (field, maxCount) => {
+    const uploadFunc = uploadDocConfig.array(field, maxCount);
+    return (req, res, next) => {
+        uploadFunc(req, res, function (err) {
+            if (err) {
+                if (err.code === 'LIMIT_FILE_SIZE') {
+                    return res.status(400).json({ success: false, message: 'Gagal! Ukuran dokumen terlalu besar (Maks 50 MB per file).' });
+                }
+                return res.status(400).json({ success: false, message: err.message });
+            }
+            next();
+        });
+    };
+};
+
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
-    // PERBAIKAN: tambahkan filter role = 'admin' supaya akun superadmin
-    // tidak bisa login lewat endpoint ini.
-    const [rows] = await db.query(
-      'SELECT * FROM admins WHERE username = ? AND password = ? AND role = ?',
-      [username, password, 'admin']
-    );
+    const [rows] = await db.query('SELECT * FROM admins WHERE username = ? AND password = ? AND role = ?', [username, password, 'admin']);
     if (rows.length > 0) {
       const user = rows[0];
       const token = jwt.sign({ username: user.username, role: user.role, id: user.id }, JWT_SECRET, { expiresIn: '10h' });
@@ -84,7 +96,18 @@ router.post('/login', async (req, res) => {
 });
 
 // ==================== KEGIATAN ====================
-router.post('/kegiatan', verifyToken, upload.array('gambar', 5), async (req, res) => {
+// HAPUS SEMUA (Harus di atas /:id)
+router.delete('/kegiatan/all', verifyToken, async (req, res) => {
+  try {
+    await db.query('DELETE FROM kegiatan');
+    await logActivity(req.admin.username, req.admin.role, 'menghapus SEMUA kegiatan', 'kegiatan', 'ALL', '-');
+    res.json({ success: true, message: 'Semua kegiatan berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/kegiatan', verifyToken, handleImgUpload('gambar', 5), async (req, res) => {
   try {
     const { judul, deskripsi, tanggal, lokasi } = req.body;
     const id = Date.now().toString();
@@ -102,21 +125,16 @@ router.get('/kegiatan', verifyToken, async (req, res) => {
     const [rows] = await db.query('SELECT * FROM kegiatan ORDER BY tglDibuat DESC');
     const data = rows.map(row => {
       let gambar = [];
-      try {
-        gambar = typeof row.gambar === 'string' ? JSON.parse(row.gambar) : (row.gambar || []);
-      } catch(e) {
-        gambar = [];
-      }
+      try { gambar = typeof row.gambar === 'string' ? JSON.parse(row.gambar) : (row.gambar || []); } catch(e) { gambar = []; }
       return { ...row, gambar };
     });
     res.json({ success: true, data });
   } catch (error) {
-    console.error('Error /kegiatan:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-router.put('/kegiatan/:id', verifyToken, upload.array('gambar', 5), async (req, res) => {
+router.put('/kegiatan/:id', verifyToken, handleImgUpload('gambar', 5), async (req, res) => {
   try {
     const { judul, deskripsi, tanggal, lokasi } = req.body;
     const id = req.params.id;
@@ -146,7 +164,18 @@ router.delete('/kegiatan/:id', verifyToken, async (req, res) => {
 });
 
 // ==================== GALERI ====================
-router.post('/galeri', verifyToken, upload.array('foto', 10), async (req, res) => {
+// HAPUS SEMUA
+router.delete('/galeri/all', verifyToken, async (req, res) => {
+  try {
+    await db.query('DELETE FROM galeri');
+    await logActivity(req.admin.username, req.admin.role, 'menghapus SEMUA galeri', 'galeri', 'ALL', '-');
+    res.json({ success: true, message: 'Semua galeri berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/galeri', verifyToken, handleImgUpload('foto', 10), async (req, res) => {
   try {
     const { deskripsi, kegiatan } = req.body;
     const id = Date.now().toString();
@@ -164,16 +193,11 @@ router.get('/galeri', verifyToken, async (req, res) => {
     const [rows] = await db.query('SELECT * FROM galeri ORDER BY tglDibuat DESC');
     const data = rows.map(row => {
       let foto = [];
-      try {
-        foto = typeof row.foto === 'string' ? JSON.parse(row.foto) : (row.foto || []);
-      } catch(e) {
-        foto = [];
-      }
+      try { foto = typeof row.foto === 'string' ? JSON.parse(row.foto) : (row.foto || []); } catch(e) { foto = []; }
       return { ...row, foto };
     });
     res.json({ success: true, data });
   } catch (error) {
-    console.error('Error /galeri:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
@@ -191,7 +215,18 @@ router.delete('/galeri/:id', verifyToken, async (req, res) => {
 });
 
 // ==================== DOKUMEN ====================
-router.post('/dokumen', verifyToken, upload.array('file', 5), async (req, res) => {
+// HAPUS SEMUA
+router.delete('/dokumen/all', verifyToken, async (req, res) => {
+  try {
+    await db.query('DELETE FROM dokumen');
+    await logActivity(req.admin.username, req.admin.role, 'menghapus SEMUA dokumen', 'dokumen', 'ALL', '-');
+    res.json({ success: true, message: 'Semua dokumen berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/dokumen', verifyToken, handleDocUpload('file', 5), async (req, res) => {
   try {
     const { judul, deskripsi } = req.body;
     const id = Date.now().toString();
@@ -209,16 +244,11 @@ router.get('/dokumen', verifyToken, async (req, res) => {
     const [rows] = await db.query('SELECT * FROM dokumen ORDER BY tglDibuat DESC');
     const data = rows.map(row => {
       let file = [];
-      try {
-        file = typeof row.file === 'string' ? JSON.parse(row.file) : (row.file || []);
-      } catch(e) {
-        file = [];
-      }
+      try { file = typeof row.file === 'string' ? JSON.parse(row.file) : (row.file || []); } catch(e) { file = []; }
       return { ...row, file };
     });
     res.json({ success: true, data });
   } catch (error) {
-    console.error('Error /dokumen:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
@@ -236,6 +266,17 @@ router.delete('/dokumen/:id', verifyToken, async (req, res) => {
 });
 
 // ==================== ASPIRASI ====================
+// HAPUS SEMUA
+router.delete('/aspirasi/all', verifyToken, async (req, res) => {
+  try {
+    await db.query('DELETE FROM aspirasi');
+    await logActivity(req.admin.username, req.admin.role, 'menghapus SEMUA aspirasi', 'aspirasi', 'ALL', '-');
+    res.json({ success: true, message: 'Semua aspirasi berhasil dihapus' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 router.get('/aspirasi', verifyToken, async (req, res) => {
   try {
     const [rows] = await db.query('SELECT * FROM aspirasi ORDER BY tanggal DESC');

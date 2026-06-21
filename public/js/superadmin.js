@@ -23,14 +23,13 @@ function searchMatch(item, query) {
 
 function handleSearch(type) {
     tableState[type].search = document.getElementById(`${type}Search`).value;
-    tableState[type].page = 1; // Reset ke halaman 1 saat pencarian
+    tableState[type].page = 1; 
     triggerRender(type);
 }
 
-// ==== PERBAIKAN: Fungsi Pagination mencatat History Browser ====
 function changePage(type, page) {
     tableState[type].page = page;
-    history.pushState(null, '', `#${type}?page=${page}`); // Catat di URL
+    history.pushState(null, '', `#${type}?page=${page}`); 
     triggerRender(type);
 }
 
@@ -190,7 +189,6 @@ function activateMenu(menu) {
     else if (menu === 'activity') loadActivities();
 }
 
-// ==== PERBAIKAN: Handler untuk mendeteksi Klik tombol Back/Forward di URL ====
 function handleHashNavigation() {
     const hash = window.location.hash.replace('#', '');
     const menu = hash.split('?')[0] || DEFAULT_MENU;
@@ -202,7 +200,6 @@ function handleHashNavigation() {
     }
 
     const activePage = document.querySelector('.admin-page.active');
-    // Jika user mengklik Back pada menu yang sama (hanya beda page), cukup render ulang tabelnya (tanpa API)
     if (activePage && activePage.id === menu) {
         triggerRender(menu);
     } else {
@@ -272,7 +269,7 @@ function openKegiatanForm() {
             <div class="form-group"><label>Tanggal</label><input type="date" id="kgTanggal" required></div>
             <div class="form-group"><label>Lokasi</label><input type="text" id="kgLokasi" required></div>
             <div class="form-group">
-                <label>Gambar (Max 5 file)</label>
+                <label>Gambar (Max 5 file, maks 800 KB/file)</label>
                 <div class="file-input-wrapper">
                     <label for="kgGambar" class="file-input-label">Klik untuk upload gambar</label>
                     <input type="file" id="kgGambar" multiple accept="image/*">
@@ -304,7 +301,14 @@ function openKegiatanForm() {
         
         const files = document.getElementById('kgGambar').files; 
         if (files.length === 0) { showToast('Pilih gambar!', 'error'); return; }
-        for (let f of files) fd.append('gambar', f);
+        
+        for (let f of files) {
+            if (f.size > 800 * 1024) {
+                showToast(`Ukuran gambar "${f.name}" melebihi 800 KB!`, 'error');
+                return;
+            }
+            fd.append('gambar', f);
+        }
         
         try {
             const res = await apiFetch(`${API_BASE}/superadmin-api/kegiatan`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: fd });
@@ -321,7 +325,7 @@ function openKegiatanForm() {
             if (CKEDITOR.instances.kgDeskripsi) {
                 CKEDITOR.instances.kgDeskripsi.destroy(true); 
             }
-            CKEDITOR.replace('kgDeskripsi'); 
+            CKEDITOR.replace('kgDeskripsi', { versionCheck: false }); 
         } 
     }, 200);
 }
@@ -336,7 +340,7 @@ async function editKegiatan(id) {
             <div class="form-group"><label>Deskripsi</label><textarea id="ekDeskripsi" required>${k.deskripsi}</textarea></div>
             <div class="form-group"><label>Tanggal</label><input type="date" id="ekTanggal" value="${k.tanggal.split('T')[0]}" required></div>
             <div class="form-group"><label>Lokasi</label><input type="text" id="ekLokasi" value="${k.lokasi.replace(/"/g, '&quot;')}" required></div>
-            <div class="form-group"><label>Gambar Baru (Opsional)</label><div class="file-input-wrapper"><label for="ekGambar" class="file-input-label">Upload baru</label><input type="file" id="ekGambar" multiple accept="image/*"></div><div id="ekPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div>
+            <div class="form-group"><label>Gambar Baru (Maks 800 KB/file)</label><div class="file-input-wrapper"><label for="ekGambar" class="file-input-label">Upload baru</label><input type="file" id="ekGambar" multiple accept="image/*"></div><div id="ekPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div>
             <input type="hidden" id="ekId" value="${id}">
             <div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Update</button></div>
         </form>`;
@@ -359,7 +363,15 @@ async function editKegiatan(id) {
         fd.append('tanggal', document.getElementById('ekTanggal').value); 
         fd.append('lokasi', document.getElementById('ekLokasi').value); 
         fd.append('type', 'kegiatan');
-        for (let f of document.getElementById('ekGambar').files) fd.append('gambar', f);
+        
+        const files = document.getElementById('ekGambar').files;
+        for (let f of files) {
+            if (f.size > 800 * 1024) {
+                showToast(`Ukuran gambar "${f.name}" melebihi 800 KB!`, 'error');
+                return;
+            }
+            fd.append('gambar', f);
+        }
         
         try {
             const res = await apiFetch(`${API_BASE}/superadmin-api/kegiatan/${id}`, { method: 'PUT', headers: { 'Authorization': `Bearer ${adminToken}` }, body: fd });
@@ -376,7 +388,7 @@ async function editKegiatan(id) {
             if (CKEDITOR.instances.ekDeskripsi) {
                 CKEDITOR.instances.ekDeskripsi.destroy(true); 
             }
-            CKEDITOR.replace('ekDeskripsi'); 
+            CKEDITOR.replace('ekDeskripsi', { versionCheck: false }); 
         } 
     }, 200);
 }
@@ -385,6 +397,16 @@ async function deleteKegiatan(id) {
     showCustomConfirm('Hapus kegiatan ini?', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/kegiatan/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         showToast('Berhasil dihapus!', 'success'); loadKegiatan(); loadDashboard();
+    });
+}
+
+// ==== PERBAIKAN: HAPUS SEMUA KEGIATAN ====
+async function deleteAllKegiatan() {
+    showCustomConfirm('PERINGATAN: Apakah Anda yakin ingin menghapus SEMUA data kegiatan? Data tidak dapat dikembalikan.', async () => {
+        const res = await apiFetch(`${API_BASE}/superadmin-api/kegiatan/all`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        const data = await res.json();
+        if (data.success) { showToast('Semua kegiatan berhasil dihapus!', 'success'); loadKegiatan(); loadDashboard(); } 
+        else { showToast(data.message, 'error'); }
     });
 }
 
@@ -411,7 +433,7 @@ function renderGaleri() {
 
 function openGaleriForm() {
     const modalBody = document.getElementById('modalBody');
-    modalBody.innerHTML = `<h3>Tambah Galeri</h3><form id="galeriForm" enctype="multipart/form-data"><div class="form-group"><label>Deskripsi</label><textarea id="glDeskripsi" required></textarea></div><div class="form-group"><label>Kegiatan (Opsional)</label><input type="text" id="glKegiatan" placeholder="Umum"></div><div class="form-group"><label>Foto (Max 10)</label><div class="file-input-wrapper"><label for="glFoto" class="file-input-label">Upload foto</label><input type="file" id="glFoto" multiple accept="image/*"></div><div id="glPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div><div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div></form>`;
+    modalBody.innerHTML = `<h3>Tambah Galeri</h3><form id="galeriForm" enctype="multipart/form-data"><div class="form-group"><label>Deskripsi</label><textarea id="glDeskripsi" required></textarea></div><div class="form-group"><label>Kegiatan (Opsional)</label><input type="text" id="glKegiatan" placeholder="Umum"></div><div class="form-group"><label>Foto (Max 10 file, maks 800 KB/file)</label><div class="file-input-wrapper"><label for="glFoto" class="file-input-label">Upload foto</label><input type="file" id="glFoto" multiple accept="image/*"></div><div id="glPreview" class="image-preview" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;"></div></div><div class="modal-buttons"><button type="button" class="btn-cancel" onclick="closeModal()">Batal</button><button type="submit" class="btn-submit">Simpan</button></div></form>`;
     document.getElementById('glFoto').addEventListener('change', function(e) {
         document.getElementById('glPreview').innerHTML = '';
         Array.from(e.target.files).forEach(f => { const r = new FileReader(); r.onload = ev => { document.getElementById('glPreview').innerHTML += `<img src="${ev.target.result}" style="width:80px;height:80px;object-fit:cover;border-radius:5px;">`; }; r.readAsDataURL(f); });
@@ -419,7 +441,15 @@ function openGaleriForm() {
     document.getElementById('galeriForm').addEventListener('submit', async (e) => {
         e.preventDefault(); const fd = new FormData(); fd.append('deskripsi', document.getElementById('glDeskripsi').value); fd.append('kegiatan', document.getElementById('glKegiatan').value || 'Umum'); fd.append('type', 'galeri');
         const files = document.getElementById('glFoto').files; if (!files.length) return showToast('Pilih foto!', 'error');
-        for (let f of files) fd.append('foto', f);
+        
+        for (let f of files) {
+            if (f.size > 800 * 1024) {
+                showToast(`Ukuran foto "${f.name}" melebihi 800 KB!`, 'error');
+                return;
+            }
+            fd.append('foto', f);
+        }
+        
         const res = await apiFetch(`${API_BASE}/superadmin-api/galeri`, { method: 'POST', headers: { 'Authorization': `Bearer ${adminToken}` }, body: fd });
         const data = await res.json(); if (data.success) { showToast('Berhasil!', 'success'); closeModal(); loadGaleri(); loadDashboard(); } else showToast(data.message, 'error');
     }); openModal();
@@ -429,6 +459,16 @@ async function deleteGaleri(id) {
     showCustomConfirm('Hapus foto ini?', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/galeri/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         showToast('Dihapus!', 'success'); loadGaleri(); loadDashboard();
+    });
+}
+
+// ==== PERBAIKAN: HAPUS SEMUA GALERI ====
+async function deleteAllGaleri() {
+    showCustomConfirm('PERINGATAN: Apakah Anda yakin ingin menghapus SEMUA data galeri? Data tidak dapat dikembalikan.', async () => {
+        const res = await apiFetch(`${API_BASE}/superadmin-api/galeri/all`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        const data = await res.json();
+        if (data.success) { showToast('Semua galeri berhasil dihapus!', 'success'); loadGaleri(); loadDashboard(); } 
+        else { showToast(data.message, 'error'); }
     });
 }
 
@@ -470,6 +510,16 @@ async function deleteDokumen(id) {
     showCustomConfirm('Hapus dokumen ini?', async () => {
         await apiFetch(`${API_BASE}/superadmin-api/dokumen/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
         showToast('Dihapus!', 'success'); loadDokumen(); loadDashboard();
+    });
+}
+
+// ==== PERBAIKAN: HAPUS SEMUA DOKUMEN ====
+async function deleteAllDokumen() {
+    showCustomConfirm('PERINGATAN: Apakah Anda yakin ingin menghapus SEMUA data dokumen? Data tidak dapat dikembalikan.', async () => {
+        const res = await apiFetch(`${API_BASE}/superadmin-api/dokumen/all`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        const data = await res.json();
+        if (data.success) { showToast('Semua dokumen berhasil dihapus!', 'success'); loadDokumen(); loadDashboard(); } 
+        else { showToast(data.message, 'error'); }
     });
 }
 
@@ -528,6 +578,16 @@ async function deleteAspirasi(id) {
     });
 }
 
+// ==== PERBAIKAN: HAPUS SEMUA ASPIRASI ====
+async function deleteAllAspirasi() {
+    showCustomConfirm('PERINGATAN: Apakah Anda yakin ingin menghapus SEMUA data aspirasi? Data tidak dapat dikembalikan.', async () => {
+        const res = await apiFetch(`${API_BASE}/superadmin-api/aspirasi/all`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        const data = await res.json();
+        if (data.success) { showToast('Semua aspirasi berhasil dihapus!', 'success'); loadAspirasi(); loadDashboard(); } 
+        else { showToast(data.message, 'error'); }
+    });
+}
+
 // ==================== KELOLA ADMIN ====================
 async function loadAdmins() {
     try {
@@ -566,6 +626,16 @@ async function deleteAdmin(id, user) {
     });
 }
 
+// ==== PERBAIKAN: HAPUS SEMUA ADMIN ====
+async function deleteAllAdmins() {
+    showCustomConfirm('PERINGATAN: Yakin menghapus SEMUA akun admin? (Akun Super Admin Anda akan tetap aman).', async () => {
+        const res = await apiFetch(`${API_BASE}/superadmin-api/admins/all`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${adminToken}` } });
+        const data = await res.json();
+        if (data.success) { showToast('Semua admin dihapus!', 'success'); loadAdmins(); } 
+        else { showToast(data.message, 'error'); }
+    });
+}
+
 // ==================== RIWAYAT ====================
 async function loadActivities() {
     try {
@@ -600,7 +670,16 @@ document.getElementById('formModal').addEventListener('click', (e) => { if (e.ta
 
 window.handleSearch = handleSearch; window.changePage = changePage;
 window.openKegiatanForm = openKegiatanForm; window.openGaleriForm = openGaleriForm; window.openDokumenForm = openDokumenForm; window.openTambahAdminForm = openTambahAdminForm;
-window.editKegiatan = editKegiatan; window.deleteKegiatan = deleteKegiatan; window.deleteGaleri = deleteGaleri; window.deleteDokumen = deleteDokumen; window.deleteAspirasi = deleteAspirasi; window.viewAspirasiDetail = viewAspirasiDetail; window.markAsRead = markAsRead; window.deleteAdmin = deleteAdmin; window.deleteAllActivities = deleteAllActivities; window.closeModal = closeModal;
+window.editKegiatan = editKegiatan; window.deleteKegiatan = deleteKegiatan; window.deleteGaleri = deleteGaleri; window.deleteDokumen = deleteDokumen; window.deleteAspirasi = deleteAspirasi; window.viewAspirasiDetail = viewAspirasiDetail; window.markAsRead = markAsRead; window.deleteAdmin = deleteAdmin; 
+
+// EXPOSE FUNGSI DELETE ALL
+window.deleteAllKegiatan = deleteAllKegiatan;
+window.deleteAllGaleri = deleteAllGaleri;
+window.deleteAllDokumen = deleteAllDokumen;
+window.deleteAllAspirasi = deleteAllAspirasi;
+window.deleteAllAdmins = deleteAllAdmins;
+window.deleteAllActivities = deleteAllActivities; 
+window.closeModal = closeModal;
 
 if (adminToken) {
     const user = decodeToken(adminToken);

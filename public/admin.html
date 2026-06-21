@@ -131,9 +131,14 @@
                     <section id="kegiatan" class="admin-page">
                         <div class="page-header">
                             <h2>Manajemen Kegiatan</h2>
-                            <button class="btn-primary" onclick="openKegiatanForm()">
-                                <i class="fas fa-plus"></i> Tambah Kegiatan
-                            </button>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button class="btn-delete" onclick="deleteAllKegiatan()">
+                                    <i class="fas fa-trash-alt"></i> Hapus Semua
+                                </button>
+                                <button class="btn-primary" onclick="openKegiatanForm()">
+                                    <i class="fas fa-plus"></i> Tambah Kegiatan
+                                </button>
+                            </div>
                         </div>
                         <div class="table-controls">
                             <input type="text" id="kegiatanSearch" class="table-search" placeholder="🔍 Cari judul atau lokasi..." oninput="handleSearch('kegiatan')">
@@ -161,9 +166,14 @@
                     <section id="galeri" class="admin-page">
                         <div class="page-header">
                             <h2>Manajemen Galeri</h2>
-                            <button class="btn-primary" onclick="openGaleriForm()">
-                                <i class="fas fa-plus"></i> Tambah Galeri
-                            </button>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button class="btn-delete" onclick="deleteAllGaleri()">
+                                    <i class="fas fa-trash-alt"></i> Hapus Semua
+                                </button>
+                                <button class="btn-primary" onclick="openGaleriForm()">
+                                    <i class="fas fa-plus"></i> Tambah Galeri
+                                </button>
+                            </div>
                         </div>
                         <div class="table-controls">
                             <input type="text" id="galeriSearch" class="table-search" placeholder="🔍 Cari deskripsi galeri..." oninput="handleSearch('galeri')">
@@ -190,9 +200,14 @@
                     <section id="dokumen" class="admin-page">
                         <div class="page-header">
                             <h2>Manajemen Dokumen</h2>
-                            <button class="btn-primary" onclick="openDokumenForm()">
-                                <i class="fas fa-plus"></i> Tambah Dokumen
-                            </button>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button class="btn-delete" onclick="deleteAllDokumen()">
+                                    <i class="fas fa-trash-alt"></i> Hapus Semua
+                                </button>
+                                <button class="btn-primary" onclick="openDokumenForm()">
+                                    <i class="fas fa-plus"></i> Tambah Dokumen
+                                </button>
+                            </div>
                         </div>
                         <div class="table-controls">
                             <input type="text" id="dokumenSearch" class="table-search" placeholder="🔍 Cari judul dokumen..." oninput="handleSearch('dokumen')">
@@ -219,6 +234,9 @@
                     <section id="aspirasi" class="admin-page">
                         <div class="page-header">
                             <h2>Manajemen Aspirasi</h2>
+                            <button class="btn-delete" onclick="deleteAllAspirasi()">
+                                <i class="fas fa-trash-alt"></i> Hapus Semua
+                            </button>
                         </div>
                         <div class="table-controls">
                             <input type="text" id="aspirasiSearch" class="table-search" placeholder="🔍 Cari nama atau judul aspirasi..." oninput="handleSearch('aspirasi')">
