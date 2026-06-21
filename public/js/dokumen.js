@@ -72,7 +72,8 @@ window.renderDokumen = function() {
             <p>${dokumen.deskripsi}</p>
             <div class="dokumen-files">
                 ${dokumen.file.map(f => `
-                    <a href="${f.url}" download class="dokumen-file">
+                    <!-- PERBAIKAN: Menambahkan f.nama ke dalam atribut download -->
+                    <a href="${f.url}" download="${f.nama}" class="dokumen-file">
                         <i class="fas fa-download"></i> ${f.nama}
                     </a>
                 `).join('')}
